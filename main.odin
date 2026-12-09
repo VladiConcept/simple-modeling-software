@@ -2,6 +2,7 @@ package main
 
 import "core:fmt"
 import "core:strings"
+import "core:strconv"
 
 import rl "vendor:raylib"
 
@@ -26,24 +27,44 @@ main :: proc() {
 	for !rl.WindowShouldClose() {
 		if rl.IsKeyPressed(.TAB) {
 			render_vertex_prompt = !render_vertex_prompt
+			if !render_vertex_prompt {
+				remove_range(&vertex_pos_input, 0, len(vertex_pos_input))
+			}
 		}
 
 		if render_vertex_prompt {
 			key_pressed := rl.GetKeyPressed()
 			if key_pressed != .KEY_NULL {
-				key_name := string(rl.GetKeyName(key_pressed))
-				if len(key_name) > 0 {
-					c := rl.IsKeyDown(.LEFT_SHIFT) ? char_to_upper(key_name[0]) : key_name[0]
+				if rl.IsKeyDown(.ENTER) {
+					str := byte_array_to_string(vertex_pos_input[:len(vertex_pos_input)])
+					fmt.println(str)
+					pos, ok := strconv.parse_f32(str)
 
-					append(&vertex_pos_input, c)
+					if ok {
+						fmt.println("Add vertex at pos", pos)
+
+						render_vertex_prompt = false
+						remove_range(&vertex_pos_input, 0, len(vertex_pos_input))
+					} else {
+						fmt.println("Could not parse vertex pos.")
+					}
+				} else {
+					key_name := string(rl.GetKeyName(key_pressed))
+					if len(key_name) > 0 {
+						c := key_name[0]
+						if c == '.' || (c >= '0' && c <= '9') {
+							append(&vertex_pos_input, c)
+						}
+					}
 				}
 			}
 
 			sb := strings.builder_make()
 			defer strings.builder_destroy(&sb)
+			strings.write_string(&sb, "Vertex pos: ")
 			strings.write_bytes(&sb, vertex_pos_input[:])
 
-			rl.DrawText(strings.to_cstring(&sb), 100, 100, 12, rl.WHITE)
+			rl.DrawText(strings.to_cstring(&sb), 100, 100, 32, rl.WHITE)
 		}
 
 		render()
@@ -63,4 +84,12 @@ render :: proc() {
 char_to_upper :: proc(c: byte) -> byte {
 	if c < 'a' || c > 'z' do return c
 	return 'A' + c - 'a'
+}
+
+byte_array_to_string :: proc(arr: []byte) -> string {
+	sb := strings.builder_make()
+	defer strings.builder_destroy(&sb)
+	strings.write_bytes(&sb, arr)
+
+	return strings.to_string(sb)
 }
