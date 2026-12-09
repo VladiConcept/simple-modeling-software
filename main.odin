@@ -5,6 +5,7 @@ import "core:strings"
 import "core:strconv"
 
 import rl "vendor:raylib"
+import "vendor:raylib/rlgl"
 
 camera: rl.Camera3D
 
@@ -13,14 +14,16 @@ vertex_pos_input: [dynamic; 25]byte
 curr_vertex_pos_axis := 0
 curr_vertex_pos: rl.Vector3
 
+vertex_positions: [dynamic; 100]rl.Vector3
+
 main :: proc() {
 	rl.SetConfigFlags({ .VSYNC_HINT })
 	rl.InitWindow(1920 / 2, 1080 / 2, "Simple Modeling Software")
 	defer rl.CloseWindow()
 
 	camera = {
-		position = {},
-		target = { 0.0, 0.0, -1.0 },
+		position = { 0.0, 0.0, -3.0 },
+		target = { 0.0, 0.0, -4.0 },
 		up = { 0.0, 1.0, 0.0 },
 		fovy = 90.0,
 		projection = .PERSPECTIVE,
@@ -38,7 +41,8 @@ main :: proc() {
 			key_pressed := rl.GetKeyPressed()
 			if key_pressed != .KEY_NULL {
 				if rl.IsKeyDown(.ENTER) {
-					str := byte_array_to_string(vertex_pos_input[:len(vertex_pos_input)])
+					str := byte_array_to_string(vertex_pos_input[:])
+					fmt.println("str =", str)
 					pos, ok := strconv.parse_f32(str)
 					if ok {
 						axis: rune
@@ -60,22 +64,35 @@ main :: proc() {
 						if curr_vertex_pos_axis > 2 {
 							render_vertex_prompt = false
 							curr_vertex_pos_axis = 0
+							append(&vertex_positions, curr_vertex_pos)
 							fmt.printfln("Add vertex at (%v, %v, %v)", curr_vertex_pos.x, curr_vertex_pos.y, curr_vertex_pos.z)
 						}
 					} else {
 						fmt.println("Could not parse vertex pos.")
 					}
+				} else if rl.IsKeyPressed(.BACKSPACE) {
+					pop_safe(&vertex_pos_input)
 				} else {
 					key_name := string(rl.GetKeyName(key_pressed))
 					if len(key_name) > 0 {
 						c := key_name[0]
-						if c == '.' || (c >= '0' && c <= '9') {
+						if strings.last_index_byte("0123456789-.", c) != -1 {
 							append(&vertex_pos_input, c)
 						}
 					}
 				}
 			}
+		}
 
+		render()
+	}
+}
+
+render :: proc() {
+	rl.BeginDrawing()
+		rl.ClearBackground(rl.BLACK)
+
+		if render_vertex_prompt {
 			sb := strings.builder_make()
 			defer strings.builder_destroy(&sb)
 			strings.write_string(&sb, "Vertex pos ")
@@ -92,19 +109,20 @@ main :: proc() {
 			rl.DrawText(strings.to_cstring(&sb), 100, 100, 32, rl.WHITE)
 		}
 
-		render()
-	}
-}
-
-render :: proc() {
-	rl.BeginDrawing()
-		rl.ClearBackground(rl.BLACK)
-
 		rl.BeginMode3D(camera)
-			rl.DrawCubeV({ 0.0, 0.0, -3.0 }, { 1.0, 1.0, 1.0 }, rl.RED)
+			rlgl.Begin(rlgl.TRIANGLES)
+				rlgl.Color4f(1.0, 1.0, 1.0, 1.0)
+				for &pos in vertex_positions {
+					rlgl.Vertex3f(pos.x, pos.y, pos.z)
+				}
+			rlgl.End()
 		rl.EndMode3D()
 	rl.EndDrawing()
 }
+
+// rlgl.Vertex2f(400, 150)
+// rlgl.Vertex2f(250, 400)
+// rlgl.Vertex2f(550, 400)
 
 char_to_upper :: proc(c: byte) -> byte {
 	if c < 'a' || c > 'z' do return c
