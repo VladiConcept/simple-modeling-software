@@ -1,0 +1,4 @@
+ortho
+vertex 400 150
+vertex 250 400
+vertex 550 400
