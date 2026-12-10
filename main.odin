@@ -19,8 +19,10 @@ main :: proc() {
 
 	rlgl.DisableBackfaceCulling() // for testing
 
-	if !parse_file("test.txt") {
-		fmt.eprintfln("ERROR: Couldn't parse file at path '%v'.")
+	path := "test.txt"
+	parser_state, parse_success := parse_file(path)
+	if !parse_success {
+		fmt.eprintfln("ERROR: Couldn't parse file at path '%v'.", path)
 		return
 	}
 
@@ -33,22 +35,24 @@ main :: proc() {
 	}
 
 	for !rl.WindowShouldClose() {
-		render()
+		render(&parser_state)
 	}
 }
 
-render :: proc() {
+render :: proc(parser_state: ^Parser_State) {
 	rl.BeginDrawing()
 		rl.ClearBackground(rl.BLACK)
 
-		rl.BeginMode3D(camera)
+		if parser_state.projection == .Perspective do rl.BeginMode3D(camera)
+
 			rlgl.Begin(rlgl.TRIANGLES)
 				rlgl.Color4f(1.0, 1.0, 1.0, 1.0)
 				for &pos in vertex_positions {
 					rlgl.Vertex3f(pos.x, pos.y, pos.z)
 				}
 			rlgl.End()
-		rl.EndMode3D()
+
+		if parser_state.projection == .Perspective do rl.EndMode3D()
 	rl.EndDrawing()
 }
 

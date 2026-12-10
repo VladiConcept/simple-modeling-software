@@ -32,29 +32,30 @@ Parser_State :: struct {
 
 // Return true if no error has occurred;
 // false otherwise.
-parse_file :: proc(path: string) -> bool {
-	state := Parser_State {
+parse_file :: proc(path: string) -> (state: Parser_State, ok: bool) {
+	state = Parser_State {
+		line = 1,
 		expected_tokens = { .Projection },
 	}
+	ok = false
 
 	data, err := os.read_entire_file_from_path(path, context.allocator)
 	if err != nil {
 		fmt.eprintfln("Couldn't read file at path '%v'.", path)
-		return false
+		return
 	}
 
-	sb := strings.builder_make_len(25)
-	defer strings.builder_destroy(&sb)
+	buf: [dynamic; 25]byte
 	for c, i in data {
 		if strings.last_index_byte(" \n", c) == -1 {
-			strings.write_byte(&sb, c)
-		} else if strings.builder_len(sb) > 0 {
-			str := strings.to_string(sb)
+			append(&buf, c)
+		} else if len(buf) > 0 {
+			str := byte_array_to_string(buf[:])
 
 			if strings.compare(str, "ortho") == 0 {
 				if !token_expected(&state, .Projection) {
 					fmt.eprintfln("ERROR: Unexpected projection token at line %v.", state.line)
-					return false
+					return
 				}
 
 				state.projection = .Orthographic
@@ -62,7 +63,7 @@ parse_file :: proc(path: string) -> bool {
 			} else if strings.compare(str, "persp") == 0 {
 				if !token_expected(&state, .Projection) {
 					fmt.eprintfln("ERROR: Unexpected projection token at line %v.", state.line)
-					return false
+					return
 				}
 
 				state.projection = .Perspective
@@ -70,11 +71,11 @@ parse_file :: proc(path: string) -> bool {
 			} else if strings.compare(str, "vertex") == 0 {
 				if !token_expected(&state, .Vertex) {
 					fmt.eprintfln("ERROR: Unexpected vertex token at line %v.", state.line)
-					return false
+					return
 				}
 
 				state.expected_tokens = { .Vertex_X }
-			} else if res, val := is_numeric_literal(sb); res {
+			} else if res, val := is_numeric_literal(buf[:]); res {
 				if token_expected(&state, .Vertex_X) {
 					state.curr_vertex.x = val
 					state.expected_tokens = { .Vertex_Y }
@@ -88,24 +89,30 @@ parse_file :: proc(path: string) -> bool {
 					append(&vertex_positions, state.curr_vertex)
 				} else {
 					fmt.eprintfln("ERROR: Unexpected numeric literal token at line %v.", state.line)
-					return false
+					return
 				}
+			} else {
+				fmt.eprintfln("ERROR: Unknown token: '%v'.", str)
+				return
 			}
 
 			if c == '\n' {
 				state.line += 1
 			}
+
+			remove_range(&buf, 0, len(buf))
 		}
 	}
 
-	return true
+	ok = true
+	return
 }
 
 token_expected :: proc(state: ^Parser_State, token: Token_Type) -> bool {
 	return token in state.expected_tokens
 }
 
-is_numeric_literal :: proc(sb: strings.Builder) -> (res: bool, val: f32) {
-	val, res = strconv.parse_f32(strings.to_string(sb))
+is_numeric_literal :: proc(buf: []byte) -> (res: bool, val: f32) {
+	val, res = strconv.parse_f32(byte_array_to_string(buf))
 	return
 }

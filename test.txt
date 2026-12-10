@@ -1,4 +1,4 @@
 ortho
-vertex 400 150
-vertex 250 400
-vertex 550 400
+vertex 400 150 0
+vertex 250 400 0
+vertex 550 400 0
