@@ -1,4 +1,4 @@
-package main
+package sms
 
 import "core:fmt"
 import "core:os"
