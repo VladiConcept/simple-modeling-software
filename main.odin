@@ -1,16 +1,17 @@
 package main
 
 import "core:fmt"
-import "core:os"
 import "core:strings"
-import "core:strconv"
 
 import rl "vendor:raylib"
 import "vendor:raylib/rlgl"
 
+MAX_VERTICES :: 100
+
 camera: rl.Camera3D
 
-vertex_positions: [dynamic; 100]rl.Vector3
+vertex_positions: [dynamic; MAX_VERTICES]rl.Vector3
+vertex_colors:    [dynamic; MAX_VERTICES]rl.Vector4
 
 main :: proc() {
 	rl.SetConfigFlags({ .VSYNC_HINT })
@@ -46,8 +47,11 @@ render :: proc(parser_state: ^Parser_State) {
 		if parser_state.projection == .Perspective do rl.BeginMode3D(camera)
 
 			rlgl.Begin(rlgl.TRIANGLES)
-				rlgl.Color4f(1.0, 1.0, 1.0, 1.0)
-				for &pos in vertex_positions {
+				for i in 0..<len(vertex_positions) {
+					color := vertex_colors[i]
+					pos   := vertex_positions[i]
+
+					rlgl.Color4f(color.r, color.g, color.b, color.a)
 					rlgl.Vertex3f(pos.x, pos.y, pos.z)
 				}
 			rlgl.End()

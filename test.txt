@@ -1,4 +1,10 @@
 ortho
+
+color 1.0 0.0 0.0 1.0
 vertex 400 150 0
+
+color 0.0 1.0 0.0 1.0
 vertex 250 400 0
+
+color 0.0 0.0 1.0 1.0
 vertex 550 400 0
