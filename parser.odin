@@ -53,7 +53,7 @@ parse_file :: proc(path: string) -> (state: Parser_State, ok: bool) {
 
 	buf: [dynamic; 25]byte
 	for c, i in data {
-		if strings.last_index_byte(" \n", c) == -1 {
+		if strings.last_index_byte(" \n,", c) == -1 {
 			append(&buf, c)
 		} else if len(buf) > 0 {
 			str := byte_array_to_string(buf[:])
