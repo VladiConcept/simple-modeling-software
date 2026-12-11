@@ -76,7 +76,6 @@ char_to_upper :: proc(c: byte) -> byte {
 	return 'A' + c - 'a'
 }
 
-// there's a weird bug that incorrectly parses the byte array but it doesn't always occur for some reason
 byte_array_to_string :: proc(arr: []byte) -> string {
 	sb := strings.builder_make()
 	defer strings.builder_destroy(&sb)
