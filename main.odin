@@ -14,13 +14,16 @@ camera: rl.Camera3D
 vertex_positions: [dynamic; MAX_VERTICES]rl.Vector3
 vertex_colors:    [dynamic; MAX_VERTICES]rl.Vector4
 
+paused := false
+
 main :: proc() {
 	rl.SetTraceLogLevel(.ERROR)
 	rl.SetConfigFlags({ .VSYNC_HINT })
 	rl.InitWindow(1920 / 2, 1080 / 2, "Simple Modeling Software")
 	defer rl.CloseWindow()
 
-	rlgl.DisableBackfaceCulling() // for testing
+	rl.SetExitKey(.KEY_NULL)
+	rl.DisableCursor()
 
 	if len(os.args) < 2 {
 		fmt.println("NOTE: Specify the file you want to use by typing:\nsms <file path>")
@@ -33,8 +36,6 @@ main :: proc() {
 		fmt.eprintfln("ERROR: Couldn't parse file at path '%v'.", path)
 		return
 	}
-
-	fmt.println("Projection:", parser_state.projection)
 
 	camera := Camera {
 		rl_camera = {
@@ -54,14 +55,26 @@ main :: proc() {
 }
 
 tick :: proc(camera: ^Camera) {
-	SENSITIVITY :: 0.1
+	if rl.IsKeyPressed(.ESCAPE) || !rl.IsWindowFocused() {
+		paused = true
+		rl.EnableCursor()
+	}
 
-	// mouse_movement := rl.GetMouseDelta()
-	// camera.yaw   += mouse_movement.x * SENSITIVITY
-	// camera.pitch -= mouse_movement.y * SENSITIVITY
-	// camera.pitch = clamp(camera.pitch, -89.0, 89.0)
+	if rl.IsMouseButtonDown(.LEFT) {
+		paused = false
+		rl.DisableCursor()
+	}
 
-	// camera_update_vectors(camera)
+	if !paused {
+		SENSITIVITY :: 0.1
+
+		mouse_movement := rl.GetMouseDelta()
+		camera.yaw   += mouse_movement.x * SENSITIVITY
+		camera.pitch -= mouse_movement.y * SENSITIVITY
+		camera.pitch = clamp(camera.pitch, -89.0, 89.0)
+
+		camera_update_vectors(camera)
+	}
 }
 
 render :: proc(parser_state: ^Parser_State, camera: ^Camera) {
