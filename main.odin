@@ -30,11 +30,13 @@ main :: proc() {
 	}
 
 	path := os.args[1]
-	parser_state, parse_success := parse_file(path)
-	if !parse_success {
+	parser_state: Parser_State
+	if parse_file(path, &parser_state) {
+		delete(parser_state.textures)
 		fmt.eprintfln("ERROR: Couldn't parse file at path '%v'.", path)
 		return
 	}
+	defer delete(parser_state.textures)
 
 	camera := Camera {
 		rl_camera = {
