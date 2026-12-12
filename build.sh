@@ -1,3 +1,4 @@
 #!/bin/bash
 
-odin build . -out=sms
+mkdir build
+odin build . -out=build/sms

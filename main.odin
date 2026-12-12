@@ -9,8 +9,6 @@ import "vendor:raylib/rlgl"
 
 MAX_VERTICES :: 100
 
-camera: rl.Camera3D
-
 vertex_positions: [dynamic; MAX_VERTICES]rl.Vector3
 vertex_colors:    [dynamic; MAX_VERTICES]rl.Vector4
 
