@@ -36,7 +36,7 @@ As I said before, the way models are represented is similar to immediate mode Op
 You can take a look at test.txt to see an example. Note that space, comma and newline characters are currenly ignored by the parser (except for the error messages) so
 separating parameters with commas is optional and it doesn't matter how many spaces are between two keywords/parameters as long as there is at least one space or newline character.
 
-The file you want to parse must start by mentioning the projecting you want to use for viewing the model. This can be set to 'ortho' or 'persp' for orthographic or perspective projection respectively.
+The file you want to parse must start by mentioning the projection you want to use for viewing the model. This can be set to 'ortho' or 'persp' for orthographic or perspective projection respectively.
 
 After that you can define vertices like this:
 
@@ -65,5 +65,13 @@ vertex  0.5,  0.5, 0.0
 ```
 
 all the vertices will have the color red and a red triangle will be rendered.
+
+You can write a comment like this:
+
+```
+// this is a comment
+
+color 0.0, 1.0, 0.0, 1.0 // this is green
+```
 
 This is an unfinished project so some things will be added/changed.

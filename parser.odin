@@ -33,6 +33,7 @@ Parser_State :: struct {
 	expected_tokens: Token_Types,
 	curr_pos: rl.Vector3,
 	curr_color: rl.Vector4,
+	is_comment_line: bool,
 }
 
 // Return true if no error has occurred;
@@ -52,9 +53,20 @@ parse_file :: proc(path: string) -> (state: Parser_State, ok: bool) {
 	}
 
 	buf: [dynamic; 25]byte
-	for c, i in data {
+	for c in data {
+		if state.is_comment_line {
+			if c == '\n' do state.is_comment_line = false
+			continue
+		}
+
 		if strings.last_index_byte(" \n,", c) == -1 {
 			append(&buf, c)
+
+			str := byte_array_to_string(buf[:])
+			if c == '/' && strings.compare(str, "//") == 0 {
+				state.is_comment_line = true
+				remove_range(&buf, 0, len(buf))
+			}
 		} else if len(buf) > 0 {
 			str := byte_array_to_string(buf[:])
 
@@ -124,6 +136,7 @@ parse_file :: proc(path: string) -> (state: Parser_State, ok: bool) {
 
 			if c == '\n' {
 				state.line += 1
+				state.is_comment_line = false
 			}
 
 			remove_range(&buf, 0, len(buf))

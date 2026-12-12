@@ -103,10 +103,6 @@ render :: proc(parser_state: ^Parser_State, camera: ^Camera) {
 	rl.EndDrawing()
 }
 
-// rlgl.Vertex2f(400, 150)
-// rlgl.Vertex2f(250, 400)
-// rlgl.Vertex2f(550, 400)
-
 char_to_upper :: proc(c: byte) -> byte {
 	if c < 'a' || c > 'z' do return c
 	return 'A' + c - 'a'
