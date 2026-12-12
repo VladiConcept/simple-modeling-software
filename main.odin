@@ -40,7 +40,6 @@ main :: proc() {
 	camera := Camera {
 		rl_camera = {
 			position = { 0.0, 0.0, 3.0 },
-			target = { 0.0, 0.0, 2.0 },
 			up = { 0.0, 1.0, 0.0 },
 			fovy = 90.0,
 			projection = (parser_state.projection == .Perspective) ? .PERSPECTIVE : .ORTHOGRAPHIC,
