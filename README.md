@@ -1,11 +1,11 @@
 # Simple Modeling Software
 A simple unfinished 3D modeling software programmed in Odin.
 
-The purpose of this is to offer a dead-simple way to create and render 3D models similar to OpenGL's 1.0 immediate mode API.
+The purpose of this is to offer a dead-simple way to create and render 3D models similar to OpenGL's 1.0 immediate mode API.\
 Exporting to .gltf or .glb is not yet supported but I plan to add that in the future.
 
 ## Getting started
-This project was programmed in Odin so in order to build it you need the Odin compiler which can be downloaded from [here](https://odin-lang.org/docs/install/).
+This project was programmed in Odin so in order to build it you need the Odin compiler which can be downloaded from [here](https://odin-lang.org/docs/install/).\
 To build the project you can use the following commands in the root directory:
 
 ```
@@ -27,16 +27,16 @@ Or if you want to use your own file:
 ./build/sms <path_to_your_file>
 ```
 
-This will open a window where the example model will be rendered using Raylib.
-You can look around by moving your cursor and you can also move the camera by pressing WASD.
+This will open a window where the example model will be rendered using Raylib.\
+You can look around by moving your cursor and you can also move the camera by pressing WASD.\
 Press ESC to pause and free your cursor and left click when paused to resume.
 
 ## Syntax overview
-As I said before, the way models are represented is similar to immediate mode OpenGL.
+As I said before, the way models are represented is similar to immediate mode OpenGL.\
 You can take a look at test.txt to see an example. Note that space, comma and newline characters are currenly ignored by the parser (except for the error messages) so
-separating parameters with commas is optional and it doesn't matter how many spaces are between two keywords/parameters as long as there is at least one space or newline character.\\
+separating parameters with commas is optional and it doesn't matter how many spaces are between two keywords/parameters as long as there is at least one space or newline character.
 
-The file you want to parse must start by mentioning the projecting you want to use for viewing the model. This can be set to 'ortho' or 'persp' for orthographic or perspective projection respectively.\\
+The file you want to parse must start by mentioning the projecting you want to use for viewing the model. This can be set to 'ortho' or 'persp' for orthographic or perspective projection respectively.
 
 After that you can define vertices like this:
 
@@ -44,7 +44,7 @@ After that you can define vertices like this:
 vertex x, y, z
 ```
 
-Node that commas can be omitted.\\
+Node that commas can be omitted.
 
 The color white is used by default if no color is defined. To define a color:
 
@@ -64,6 +64,6 @@ vertex  0.5, -0.5, 0.0
 vertex  0.5,  0.5, 0.0
 ```
 
-all the vertices will have the color red and a red triangle will be rendered.\\
+all the vertices will have the color red and a red triangle will be rendered.
 
 This is an unfinished project so some things will be added/changed.
