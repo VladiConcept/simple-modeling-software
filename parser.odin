@@ -23,7 +23,7 @@ Token_Type :: enum {
 Token_Types :: bit_set[Token_Type]
 
 Parser_State :: struct {
-	textures: map[string]rl.Texture,
+	textures: map[string]rl.Texture2D,
 
 	line: u32,
 	projection: Projection_Type,
@@ -32,6 +32,7 @@ Parser_State :: struct {
 	curr_color: rl.Vector4,
 	curr_tex_coord: rl.Vector2,
 	is_comment_line: bool,
+	curr_texture_name: string,
 }
 
 // Return true if no error has occurred, false otherwise.
@@ -112,7 +113,7 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 					return false
          		}
 
-           		state.expected_tokens = { .Texture_Path }
+           		state.expected_tokens = { .Texture_Name }
       		} else if res, val := is_numeric_literal(buf[:]); res {
 				if token_expected(state, .Vertex_X) {
 					state.curr_pos.x = val
@@ -151,8 +152,14 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 					return false
 				}
 			} else {
-				if token_expected(state, .Texture_Path) {
+				if token_expected(state, .Texture_Name) {
+					state.curr_texture_name = str
 
+					state.expected_tokens = { .Texture_Path }
+				} else if token_expected(state, .Texture_Path) {
+					state.textures[state.curr_texture_name] = rl.LoadTexture(strings.clone_to_cstring(str))
+
+					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture }
 				} else {
 					fmt.eprintfln("ERROR: Unknown or unexpected token '%v' at line %v.", str, state.line)
 					return false
