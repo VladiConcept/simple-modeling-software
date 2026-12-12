@@ -2,7 +2,7 @@ package sms
 
 import "core:fmt"
 import "core:os"
-import "core:strings"
+import "core:c"
 
 import rl "vendor:raylib"
 import "vendor:raylib/rlgl"
@@ -12,6 +12,8 @@ MAX_VERTICES :: 100
 vertex_positions:  [dynamic; MAX_VERTICES]rl.Vector3
 vertex_colors:     [dynamic; MAX_VERTICES]rl.Vector4
 vertex_tex_coords: [dynamic; MAX_VERTICES]rl.Vector2
+
+texture_ids:       [MAX_VERTICES]c.uint
 
 paused := false
 
@@ -31,12 +33,18 @@ main :: proc() {
 
 	path := os.args[1]
 	parser_state: Parser_State
-	if parse_file(path, &parser_state) {
+	if !parse_file(path, &parser_state) {
 		delete(parser_state.textures)
 		fmt.eprintfln("ERROR: Couldn't parse file at path '%v'.", path)
 		return
 	}
-	defer delete(parser_state.textures)
+	defer {
+		for _, &tex in parser_state.textures {
+			rl.UnloadTexture(tex)
+		}
+
+		delete(parser_state.textures)
+	}
 
 	camera := Camera {
 		rl_camera = {
@@ -89,6 +97,8 @@ tick :: proc(camera: ^Camera) {
 }
 
 render :: proc(parser_state: ^Parser_State, camera: ^Camera) {
+	curr_texture_id := c.uint(0)
+
 	rl.BeginDrawing()
 		rl.ClearBackground(rl.BLACK)
 
@@ -99,11 +109,17 @@ render :: proc(parser_state: ^Parser_State, camera: ^Camera) {
 					color     := vertex_colors[i]
 					pos       := vertex_positions[i]
 
+					if curr_texture_id != texture_ids[i] {
+						curr_texture_id = texture_ids[i]
+						rlgl.SetTexture(curr_texture_id)
+					}
+
 					rlgl.TexCoord2f(tex_coord.x, tex_coord.y)
 					rlgl.Color4f(color.r, color.g, color.b, color.a)
 					rlgl.Vertex3f(pos.x, pos.y, pos.z)
 				}
 			rlgl.End()
+			rlgl.SetTexture(0)
 		rl.EndMode3D()
 	rl.EndDrawing()
 }
@@ -111,12 +127,4 @@ render :: proc(parser_state: ^Parser_State, camera: ^Camera) {
 char_to_upper :: proc(c: byte) -> byte {
 	if c < 'a' || c > 'z' do return c
 	return 'A' + c - 'a'
-}
-
-byte_array_to_string :: proc(arr: []byte) -> string {
-	sb := strings.builder_make()
-	defer strings.builder_destroy(&sb)
-	strings.write_bytes(&sb, arr)
-
-	return strings.to_string(sb)
 }

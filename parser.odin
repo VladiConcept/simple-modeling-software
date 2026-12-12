@@ -4,6 +4,7 @@ import "core:fmt"
 import "core:os"
 import "core:strings"
 import "core:strconv"
+import "core:c"
 
 import rl "vendor:raylib"
 
@@ -17,7 +18,8 @@ Token_Type :: enum {
 	Vertex, Vertex_X, Vertex_Y, Vertex_Z,
 	Color, Color_R, Color_G, Color_B, Color_A,
 	Tex_Coord, Tex_Coord_X, Tex_Coord_Y,
-	Texture, Texture_Name, Texture_Path,
+	Texture, Texture_Name_Literal, Texture_Path,
+	Set_Texture, Texture_Name,
 }
 
 Token_Types :: bit_set[Token_Type]
@@ -33,6 +35,7 @@ Parser_State :: struct {
 	curr_tex_coord: rl.Vector2,
 	is_comment_line: bool,
 	curr_texture_name: string,
+	curr_texture_id: c.uint,
 }
 
 // Return true if no error has occurred, false otherwise.
@@ -55,20 +58,28 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 	buf: [dynamic; 25]byte
 	for c in data {
 		if state.is_comment_line {
-			if c == '\n' do state.is_comment_line = false
+			if c == '\n' {
+				state.is_comment_line = false
+				state.line += 1
+			}
 			continue
 		}
 
 		if strings.last_index_byte(" \n,", c) == -1 {
 			append(&buf, c)
+			// for c in buf {
+			// 	fmt.print(rune(c))
+			// }
+			// fmt.print("\n")
 
-			str := byte_array_to_string(buf[:])
+			str := string(buf[:])
 			if c == '/' && strings.compare(str, "//") == 0 {
 				state.is_comment_line = true
 				remove_range(&buf, 0, len(buf))
 			}
 		} else if len(buf) > 0 {
-			str := byte_array_to_string(buf[:])
+			str := string(buf[:])
+			// fmt.println(str)
 
 			if strings.compare(str, "ortho") == 0 {
 				if !token_expected(state, .Projection) {
@@ -77,7 +88,7 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 				}
 
 				state.projection = .Orthographic
-				state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture }
+				state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
 			} else if strings.compare(str, "persp") == 0 {
 				if !token_expected(state, .Projection) {
 					fmt.eprintfln("ERROR: Unexpected projection token at line %v.", state.line)
@@ -85,7 +96,7 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 				}
 
 				state.projection = .Perspective
-				state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture }
+				state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
 			} else if strings.compare(str, "vertex") == 0 {
 				if !token_expected(state, .Vertex) {
 					fmt.eprintfln("ERROR: Unexpected vertex token at line %v.", state.line)
@@ -113,8 +124,15 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 					return false
          		}
 
-           		state.expected_tokens = { .Texture_Name }
-      		} else if res, val := is_numeric_literal(buf[:]); res {
+           		state.expected_tokens = { .Texture_Name_Literal }
+      		} else if strings.compare(str, "set_texture") == 0 {
+        		if !token_expected(state, .Set_Texture) {
+       				fmt.eprintfln("ERROR: Unexpected set texture token at line %v.", state.line)
+					return false
+          		}
+
+            	state.expected_tokens = { .Texture_Name }
+        	} else if res, val := is_numeric_literal(buf[:]); res {
 				if token_expected(state, .Vertex_X) {
 					state.curr_pos.x = val
 					state.expected_tokens = { .Vertex_Y }
@@ -123,10 +141,12 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 					state.expected_tokens = { .Vertex_Z }
 				} else if token_expected(state, .Vertex_Z) {
 					state.curr_pos.z = val
-					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture }
+					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
 
 					append(&vertex_positions, state.curr_pos)
 					append(&vertex_colors, state.curr_color)
+
+					texture_ids[len(vertex_positions) - 1] = state.curr_texture_id
 				} else if token_expected(state, .Color_R) {
 					state.curr_color.r = val
 					state.expected_tokens = { .Color_G }
@@ -138,13 +158,13 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 					state.expected_tokens = { .Color_A }
 				} else if token_expected(state, .Color_A) {
 					state.curr_color.a = val
-					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture }
+					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
 				} else if token_expected(state, .Tex_Coord_X) {
 					state.curr_tex_coord.x = val
 					state.expected_tokens = { .Tex_Coord_Y }
 				} else if token_expected(state, .Tex_Coord_Y) {
 					state.curr_tex_coord.y = val
-					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture }
+					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
 
 					append(&vertex_tex_coords, state.curr_tex_coord)
 				} else {
@@ -152,26 +172,45 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 					return false
 				}
 			} else {
-				if token_expected(state, .Texture_Name) {
+				if token_expected(state, .Texture_Name_Literal) {
 					state.curr_texture_name = str
 
 					state.expected_tokens = { .Texture_Path }
 				} else if token_expected(state, .Texture_Path) {
-					state.textures[state.curr_texture_name] = rl.LoadTexture(strings.clone_to_cstring(str))
+					texture := rl.LoadTexture(strings.clone_to_cstring(str))
+					if texture.id == 0 {
+						fmt.eprintfln("ERROR: Couldn't load texture from file at path '%v'. At line %v.", str, state.line)
+						return false
+					}
+					state.textures[state.curr_texture_name] = texture
 
-					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture }
+					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
+				} else if token_expected(state, .Texture_Name) {
+					if strings.compare(str, "none") == 0 {
+						state.curr_texture_id = 0
+
+						state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
+					} else if !(str in state.textures) {
+						fmt.eprintfln("ERROR: Texture named '%v' does not exist. At line %v.", str, state.line)
+						fmt.println(state.textures)
+						return false
+					} else {
+						state.curr_texture_id = state.textures[str].id
+
+						state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
+					}
 				} else {
 					fmt.eprintfln("ERROR: Unknown or unexpected token '%v' at line %v.", str, state.line)
 					return false
 				}
 			}
 
-			if c == '\n' {
-				state.line += 1
-				state.is_comment_line = false
-			}
-
 			remove_range(&buf, 0, len(buf))
+		}
+
+		if c == '\n' {
+			state.line += 1
+			state.is_comment_line = false
 		}
 	}
 
@@ -183,6 +222,6 @@ token_expected :: proc(state: ^Parser_State, token: Token_Type) -> bool {
 }
 
 is_numeric_literal :: proc(buf: []byte) -> (res: bool, val: f32) {
-	val, res = strconv.parse_f32(byte_array_to_string(buf))
+	val, res = strconv.parse_f32(string(buf))
 	return
 }
