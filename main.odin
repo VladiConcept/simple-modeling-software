@@ -34,10 +34,12 @@ main :: proc() {
 		return
 	}
 
+	fmt.println("Projection:", parser_state.projection)
+
 	camera := Camera {
 		rl_camera = {
 			position = { 0.0, 0.0, 3.0 },
-			target = { 0.0, 0.0, 0.0 },
+			target = { 0.0, 0.0, 2.0 },
 			up = { 0.0, 1.0, 0.0 },
 			fovy = 90.0,
 			projection = (parser_state.projection == .Perspective) ? .PERSPECTIVE : .ORTHOGRAPHIC,
@@ -47,7 +49,7 @@ main :: proc() {
 
 	for !rl.WindowShouldClose() {
 		tick(&camera)
-		render(&parser_state)
+		render(&parser_state, &camera)
 	}
 }
 
@@ -60,15 +62,13 @@ tick :: proc(camera: ^Camera) {
 	// camera.pitch = clamp(camera.pitch, -89.0, 89.0)
 
 	// camera_update_vectors(camera)
-
-	fmt.printfln("Camera pos: %v\nCamera target: %v", camera.position, camera.target)
 }
 
-render :: proc(parser_state: ^Parser_State) {
+render :: proc(parser_state: ^Parser_State, camera: ^Camera) {
 	rl.BeginDrawing()
 		rl.ClearBackground(rl.BLACK)
 
-		rl.BeginMode3D(camera)
+		rl.BeginMode3D(camera.rl_camera)
 			rlgl.Begin(rlgl.TRIANGLES)
 				for i in 0..<len(vertex_positions) {
 					color := vertex_colors[i]
@@ -77,11 +77,6 @@ render :: proc(parser_state: ^Parser_State) {
 					rlgl.Color4f(color.r, color.g, color.b, color.a)
 					rlgl.Vertex3f(pos.x, pos.y, pos.z)
 				}
-
-				rlgl.Color4f(1.0, 1.0, 1.0, 1.0)
-				rlgl.Vertex3f(-100.0, -0.3, 100.0)
-				rlgl.Vertex3f( 100.0, -0.3, 100.0)
-				rlgl.Vertex3f( 100.0, -0.3, -100.0)
 			rlgl.End()
 		rl.EndMode3D()
 	rl.EndDrawing()
