@@ -45,6 +45,7 @@ vertex x, y, z
 ```
 
 Node that commas can be omitted.
+
 The color white is used by default if no color is defined. To define a color:
 
 ```
@@ -52,6 +53,7 @@ color r, g, b, a
 ```
 
 Note that the parameters are interpreted as 32-bit floats and must be in the range [0, 1.0].
+
 The defined color carries on to the following vertices so if you write something like this:
 
 ```
