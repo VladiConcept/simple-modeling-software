@@ -34,9 +34,9 @@ Press ESC to pause and free your cursor and left click when paused to resume.
 ## Syntax overview
 As I said before, the way models are represented is similar to immediate mode OpenGL.
 You can take a look at test.txt to see an example. Note that space, comma and newline characters are currenly ignored by the parser (except for the error messages) so
-separating parameters with commas is optional and it doesn't matter how many spaces are between two keywords/parameters as long as there is at least one space or newline character.
+separating parameters with commas is optional and it doesn't matter how many spaces are between two keywords/parameters as long as there is at least one space or newline character.\\
 
-The file you want to parse must start by mentioning the projecting you want to use for viewing the model. This can be set to 'ortho' or 'persp' for orthographic or perspective projection respectively.
+The file you want to parse must start by mentioning the projecting you want to use for viewing the model. This can be set to 'ortho' or 'persp' for orthographic or perspective projection respectively.\\
 
 After that you can define vertices like this:
 
@@ -44,7 +44,7 @@ After that you can define vertices like this:
 vertex x, y, z
 ```
 
-Node that commas can be omitted.
+Node that commas can be omitted.\\
 
 The color white is used by default if no color is defined. To define a color:
 
@@ -52,7 +52,7 @@ The color white is used by default if no color is defined. To define a color:
 color r, g, b, a
 ```
 
-Note that the parameters are interpreted as 32-bit floats and must be in the range [0, 1.0].
+Note that the parameters are interpreted as 32-bit floats and must be in the range [0, 1.0].\\
 
 The defined color carries on to the following vertices so if you write something like this:
 
@@ -64,6 +64,6 @@ vertex  0.5, -0.5, 0.0
 vertex  0.5,  0.5, 0.0
 ```
 
-all the vertices will have the color red and a red triangle will be rendered.
+all the vertices will have the color red and a red triangle will be rendered.\\
 
 This is an unfinished project so some things will be added/changed.
