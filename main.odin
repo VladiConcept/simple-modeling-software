@@ -73,6 +73,17 @@ tick :: proc(camera: ^Camera) {
 		camera.pitch -= mouse_movement.y * SENSITIVITY
 		camera.pitch = clamp(camera.pitch, -89.0, 89.0)
 
+		MOVE_SPEED :: 0.1
+
+		movement: rl.Vector3
+		if rl.IsKeyDown(.W) do movement += camera.look
+		if rl.IsKeyDown(.A) do movement -= camera.right
+		if rl.IsKeyDown(.S) do movement -= camera.look
+		if rl.IsKeyDown(.D) do movement += camera.right
+		movement = rl.Vector3Normalize(movement)
+
+		camera.position += movement * MOVE_SPEED
+
 		camera_update_vectors(camera)
 	}
 }
