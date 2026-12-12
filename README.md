@@ -74,4 +74,13 @@ You can write a comment like this:
 color 0.0, 1.0, 0.0, 1.0 // this is green
 ```
 
+To define texture coordinates for a vertex write:
+
+```
+texcoord x, y
+```
+
+Like colors, texture coordinates persist and are used for all the following vertices until set to another value.\
+Also note that the bottom-left corner's and the top-right corner's coordinates are (0.0, 0.0) and (1.0, 1.0) respectively.
+
 This is an unfinished project so some things will be added/changed.

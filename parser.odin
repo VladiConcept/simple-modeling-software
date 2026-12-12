@@ -23,6 +23,9 @@ Token_Type :: enum {
 	Color_G,
 	Color_B,
 	Color_A,
+	Tex_Coord,
+	Tex_Coord_X,
+	Tex_Coord_Y,
 }
 
 Token_Types :: bit_set[Token_Type]
@@ -33,6 +36,7 @@ Parser_State :: struct {
 	expected_tokens: Token_Types,
 	curr_pos: rl.Vector3,
 	curr_color: rl.Vector4,
+	curr_tex_coord: rl.Vector2,
 	is_comment_line: bool,
 }
 
@@ -77,7 +81,7 @@ parse_file :: proc(path: string) -> (state: Parser_State, ok: bool) {
 				}
 
 				state.projection = .Orthographic
-				state.expected_tokens = { .Vertex, .Color }
+				state.expected_tokens = { .Vertex, .Color, .Tex_Coord }
 			} else if strings.compare(str, "persp") == 0 {
 				if !token_expected(&state, .Projection) {
 					fmt.eprintfln("ERROR: Unexpected projection token at line %v.", state.line)
@@ -85,7 +89,7 @@ parse_file :: proc(path: string) -> (state: Parser_State, ok: bool) {
 				}
 
 				state.projection = .Perspective
-				state.expected_tokens = { .Vertex, .Color }
+				state.expected_tokens = { .Vertex, .Color, .Tex_Coord }
 			} else if strings.compare(str, "vertex") == 0 {
 				if !token_expected(&state, .Vertex) {
 					fmt.eprintfln("ERROR: Unexpected vertex token at line %v.", state.line)
@@ -100,7 +104,14 @@ parse_file :: proc(path: string) -> (state: Parser_State, ok: bool) {
 				}
 
 				state.expected_tokens = { .Color_R }
- 			} else if res, val := is_numeric_literal(buf[:]); res {
+ 			} else if strings.compare(str, "texcoord") == 0 {
+    			if !token_expected(&state, .Tex_Coord) {
+   					fmt.eprintfln("ERROR: Unexpected texcoord token at line %v.", state.line)
+					return
+       			}
+
+          		state.expected_tokens = { .Tex_Coord_X }
+    		} else if res, val := is_numeric_literal(buf[:]); res {
 				if token_expected(&state, .Vertex_X) {
 					state.curr_pos.x = val
 					state.expected_tokens = { .Vertex_Y }
@@ -109,7 +120,7 @@ parse_file :: proc(path: string) -> (state: Parser_State, ok: bool) {
 					state.expected_tokens = { .Vertex_Z }
 				} else if token_expected(&state, .Vertex_Z) {
 					state.curr_pos.z = val
-					state.expected_tokens = { .Vertex, .Color }
+					state.expected_tokens = { .Vertex, .Color, .Tex_Coord }
 
 					append(&vertex_positions, state.curr_pos)
 					append(&vertex_colors, state.curr_color)
@@ -124,7 +135,15 @@ parse_file :: proc(path: string) -> (state: Parser_State, ok: bool) {
 					state.expected_tokens = { .Color_A }
 				} else if token_expected(&state, .Color_A) {
 					state.curr_color.a = val
-					state.expected_tokens = { .Vertex, .Color }
+					state.expected_tokens = { .Vertex, .Color, .Tex_Coord }
+				} else if token_expected(&state, .Tex_Coord_X) {
+					state.curr_tex_coord.x = val
+					state.expected_tokens = { .Tex_Coord_Y }
+				} else if token_expected(&state, .Tex_Coord_Y) {
+					state.curr_tex_coord.y = val
+					state.expected_tokens = { .Vertex, .Color, .Tex_Coord }
+
+					append(&vertex_tex_coords, state.curr_tex_coord)
 				} else {
 					fmt.eprintfln("ERROR: Unexpected numeric literal token at line %v.", state.line)
 					return

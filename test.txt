@@ -8,49 +8,85 @@ persp
 // right-hand rule coordinates are used
 
 color 1.0, 0.0, 0.0, 1.0   // red
+texcoord   0.0,  0.0
 vertex    -0.5,  0.5, -0.5
+texcoord   1.0,  0.0
 vertex     0.5,  0.5, -0.5
+texcoord   1.0,  1.0
 vertex     0.5, -0.5, -0.5
+texcoord   1.0,  1.0
 vertex     0.5, -0.5, -0.5
+texcoord   0.0,  1.0
 vertex    -0.5, -0.5, -0.5
+texcoord   0.0,  0.0
 vertex    -0.5,  0.5, -0.5
 
 color 0.0, 1.0, 0.0, 1.0   // green
+texcoord   0.0,  0.0
 vertex    -0.5, -0.5,  0.5
+texcoord   1.0,  0.0
 vertex     0.5, -0.5,  0.5
+texcoord   1.0,  1.0
 vertex     0.5,  0.5,  0.5
+texcoord   1.0,  1.0
 vertex     0.5,  0.5,  0.5
+texcoord   0.0,  1.0
 vertex    -0.5,  0.5,  0.5
+texcoord   0.0,  0.0
 vertex    -0.5, -0.5,  0.5
 
 color 0.0, 0.0, 1.0, 1.0   // blue
+texcoord   0.0,  0.0
 vertex    -0.5,  0.5,  0.5
+texcoord   1.0,  0.0
 vertex    -0.5,  0.5, -0.5
+texcoord   1.0,  1.0
 vertex    -0.5, -0.5, -0.5
+texcoord   1.0,  1.0
 vertex    -0.5, -0.5, -0.5
+texcoord   0.0,  1.0
 vertex    -0.5, -0.5,  0.5
+texcoord   0.0,  0.0
 vertex    -0.5,  0.5,  0.5
 
 color 1.0, 0.0, 0.0, 1.0   // red
+texcoord   0.0,  0.0
 vertex     0.5, -0.5,  0.5
+texcoord   1.0,  0.0
 vertex     0.5, -0.5, -0.5
+texcoord   1.0,  1.0
 vertex     0.5,  0.5, -0.5
+texcoord   1.0,  1.0
 vertex     0.5,  0.5, -0.5
+texcoord   0.0,  1.0
 vertex     0.5,  0.5,  0.5
+texcoord   0.0,  0.0
 vertex     0.5, -0.5,  0.5
 
 color 0.0, 1.0, 0.0, 1.0   // green
+texcoord   0.0,  0.0
 vertex    -0.5, -0.5, -0.5
+texcoord   1.0,  0.0
 vertex     0.5, -0.5, -0.5
+texcoord   1.0,  1.0
 vertex     0.5, -0.5,  0.5
+texcoord   1.0,  1.0
 vertex     0.5, -0.5,  0.5
+texcoord   0.0,  1.0
 vertex    -0.5, -0.5,  0.5
+texcoord   0.0,  0.0
 vertex    -0.5, -0.5, -0.5
 
 color 0.0, 0.0, 1.0, 1.0   // blue
+texcoord   0.0,  0.0
 vertex    -0.5,  0.5,  0.5
+texcoord   1.0,  0.0
 vertex     0.5,  0.5,  0.5
+texcoord   1.0,  1.0
 vertex     0.5,  0.5, -0.5
+texcoord   1.0,  1.0
 vertex     0.5,  0.5, -0.5
+texcoord   0.0,  1.0
 vertex    -0.5,  0.5, -0.5
+texcoord   0.0,  0.0
 vertex    -0.5,  0.5,  0.5

@@ -9,8 +9,9 @@ import "vendor:raylib/rlgl"
 
 MAX_VERTICES :: 100
 
-vertex_positions: [dynamic; MAX_VERTICES]rl.Vector3
-vertex_colors:    [dynamic; MAX_VERTICES]rl.Vector4
+vertex_positions:  [dynamic; MAX_VERTICES]rl.Vector3
+vertex_colors:     [dynamic; MAX_VERTICES]rl.Vector4
+vertex_tex_coords: [dynamic; MAX_VERTICES]rl.Vector2
 
 paused := false
 
@@ -92,9 +93,11 @@ render :: proc(parser_state: ^Parser_State, camera: ^Camera) {
 		rl.BeginMode3D(camera.rl_camera)
 			rlgl.Begin(rlgl.TRIANGLES)
 				for i in 0..<len(vertex_positions) {
-					color := vertex_colors[i]
-					pos   := vertex_positions[i]
+					tex_coord := vertex_tex_coords[i]
+					color     := vertex_colors[i]
+					pos       := vertex_positions[i]
 
+					rlgl.TexCoord2f(tex_coord.x, tex_coord.y)
 					rlgl.Color4f(color.r, color.g, color.b, color.a)
 					rlgl.Vertex3f(pos.x, pos.y, pos.z)
 				}
