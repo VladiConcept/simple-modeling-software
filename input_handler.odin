@@ -13,7 +13,7 @@ input_handler_tick :: proc(ih: ^Input_Handler) {
 }
 
 input_handler_event :: proc(ih: ^Input_Handler, event: ^sapp.Event) {
-	switch event.type {
+	#partial switch event.type {
 	case .KEY_DOWN:   ih.curr_keys[event.key_code]      = true
 	case .KEY_UP:     ih.curr_keys[event.key_code]      = false
 	case .MOUSE_DOWN: ih.curr_mouse[event.mouse_button] = true

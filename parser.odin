@@ -1,12 +1,13 @@
 package sms
 
 import "core:fmt"
+import la "core:math/linalg"
 import "core:os"
 import "core:strings"
 import "core:strconv"
 import "core:c"
 
-import rl "vendor:raylib"
+import sg "libs/sokol/gfx"
 
 Projection_Type :: enum {
 	Orthographic,
@@ -25,14 +26,14 @@ Token_Type :: enum {
 Token_Types :: bit_set[Token_Type]
 
 Parser_State :: struct {
-	textures: map[string]rl.Texture2D,
+	textures: map[string]sg.View,
 
 	line: u32,
 	projection: Projection_Type,
 	expected_tokens: Token_Types,
-	curr_pos: rl.Vector3,
-	curr_color: rl.Vector4,
-	curr_tex_coord: rl.Vector2,
+	curr_pos: la.Vector3f32,
+	curr_color: la.Vector4f32,
+	curr_tex_coord: la.Vector2f32,
 	is_comment_line: bool,
 	curr_texture_name: string,
 	curr_texture_id: c.uint,
@@ -43,7 +44,7 @@ Parser_State :: struct {
 // This will also create a map on the heap so state.textures should be deleted when no longer in use.
 parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 	state^ = {
-		textures = make(map[string]rl.Texture),
+		textures = make(map[string]sg.View),
 		line = 1,
 		expected_tokens = { .Projection },
 		curr_color = { 1.0, 1.0, 1.0, 1.0 },
@@ -177,14 +178,14 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 
 					state.expected_tokens = { .Texture_Path }
 				} else if token_expected(state, .Texture_Path) {
-					texture := rl.LoadTexture(strings.clone_to_cstring(str))
-					if texture.id == 0 {
-						fmt.eprintfln("ERROR: Couldn't load texture from file at path '%v'. At line %v.", str, state.line)
-						return false
-					}
-					state.textures[state.curr_texture_name] = texture
-
-					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
+// 					texture := rl.LoadTexture(strings.clone_to_cstring(str))
+// 					if texture.id == 0 {
+// 						fmt.eprintfln("ERROR: Couldn't load texture from file at path '%v'. At line %v.", str, state.line)
+// 						return false
+// 					}
+// 					state.textures[state.curr_texture_name] = texture
+//
+// 					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
 				} else if token_expected(state, .Texture_Name) {
 					if strings.compare(str, "none") == 0 {
 						state.curr_texture_id = 0

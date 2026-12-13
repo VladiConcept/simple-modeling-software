@@ -1,127 +1,172 @@
 package sms
 
 import "core:fmt"
+import la "core:math/linalg"
 import "core:os"
 import "core:c"
+import "base:runtime"
 
-import rl "vendor:raylib"
-import "vendor:raylib/rlgl"
+import sapp "libs/sokol/app"
+import slog "libs/sokol/log"
+import sg "libs/sokol/gfx"
+import sglue "libs/sokol/glue"
 
 MAX_VERTICES :: 100
 
-vertex_positions:  [dynamic; MAX_VERTICES]rl.Vector3
-vertex_colors:     [dynamic; MAX_VERTICES]rl.Vector4
-vertex_tex_coords: [dynamic; MAX_VERTICES]rl.Vector2
+vertex_positions:  [dynamic; MAX_VERTICES]la.Vector3f32
+vertex_colors:     [dynamic; MAX_VERTICES]la.Vector4f32
+vertex_tex_coords: [dynamic; MAX_VERTICES]la.Vector2f32
 
 texture_ids:       [MAX_VERTICES]c.uint
 
 paused := false
+window_focused := false
+
+@(private="file")
+camera := Camera {
+	position = { 0.0, 0.0, 3.0 },
+	up = { 0.0, 1.0, 0.0 },
+	yaw = -90.0,
+}
+@(private="file")
+parser_state: Parser_State
+@(private="file")
+ih: Input_Handler
 
 main :: proc() {
-	rl.SetTraceLogLevel(.ERROR)
-	rl.SetConfigFlags({ .VSYNC_HINT })
-	rl.InitWindow(1920 / 2, 1080 / 2, "Simple Modeling Software")
-	defer rl.CloseWindow()
+	sapp.run({
+		init_cb = init,
+		frame_cb = frame,
+		event_cb = event,
+		cleanup_cb = cleanup,
+		window_title = "Simple Modeling Software",
+		width = 1920 / 2,
+		height = 1080 / 2,
+		icon = { sokol_default = true },
+		logger = { func = slog.func },
+	})
+}
 
-	rl.SetExitKey(.KEY_NULL)
-	rl.DisableCursor()
+@(private="file")
+init :: proc "c" () {
+	context = runtime.default_context()
 
 	if len(os.args) < 2 {
 		fmt.println("NOTE: Specify the file you want to use by typing:\nsms <file path>")
 		return
 	}
 
+	sg.setup({
+		environment = sglue.environment(),
+		logger = { func = slog.func },
+	})
+
 	path := os.args[1]
-	parser_state: Parser_State
 	if !parse_file(path, &parser_state) {
 		delete(parser_state.textures)
 		fmt.eprintfln("ERROR: Couldn't parse file at path '%v'.", path)
 		return
 	}
-	defer {
-		for _, &tex in parser_state.textures {
-			rl.UnloadTexture(tex)
+// 	defer {
+// 		for _, &tex in parser_state.textures {
+// 			rl.UnloadTexture(tex)
+// 		}
+//
+// 		delete(parser_state.textures)
+// 	}
+}
+
+@(private="file")
+frame :: proc "c" () {
+	context = runtime.default_context()
+
+	tick(&camera)
+	render(&parser_state, &camera)
+}
+
+@(private="file")
+event :: proc "c" (event: ^sapp.Event) {
+	context = runtime.default_context()
+
+	#partial switch event.type {
+	case .FOCUSED:   window_focused = true
+	case .UNFOCUSED: window_focused = false
+	case .MOUSE_MOVE:
+		if !paused {
+			SENSITIVITY :: 0.1
+
+			mouse_movement := la.Vector2f32 { event.mouse_dx, event.mouse_dy }
+			camera.yaw   += mouse_movement.x * SENSITIVITY
+			camera.pitch -= mouse_movement.y * SENSITIVITY
+			camera.pitch = clamp(camera.pitch, -89.0, 89.0)
 		}
-
-		delete(parser_state.textures)
 	}
 
-	camera := Camera {
-		rl_camera = {
-			position = { 0.0, 0.0, 3.0 },
-			up = { 0.0, 1.0, 0.0 },
-			fovy = 90.0,
-			projection = (parser_state.projection == .Perspective) ? .PERSPECTIVE : .ORTHOGRAPHIC,
-		},
-		yaw = -90.0,
-	}
+	input_handler_event(&ih, event)
+}
 
-	for !rl.WindowShouldClose() {
-		tick(&camera)
-		render(&parser_state, &camera)
-	}
+@(private="file")
+cleanup :: proc "c" () {
+	context = runtime.default_context()
+
+	sg.shutdown()
 }
 
 tick :: proc(camera: ^Camera) {
-	if rl.IsKeyPressed(.ESCAPE) || !rl.IsWindowFocused() {
+	if is_key_pressed(&ih, .ESCAPE) || !window_focused {
 		paused = true
-		rl.EnableCursor()
+		sapp.lock_mouse(false)
 	}
 
-	if rl.IsMouseButtonDown(.LEFT) {
+	if is_mouse_pressed(&ih, .LEFT) {
 		paused = false
-		rl.DisableCursor()
+		sapp.lock_mouse(true)
 	}
 
 	if !paused {
-		SENSITIVITY :: 0.1
-
-		mouse_movement := rl.GetMouseDelta()
-		camera.yaw   += mouse_movement.x * SENSITIVITY
-		camera.pitch -= mouse_movement.y * SENSITIVITY
-		camera.pitch = clamp(camera.pitch, -89.0, 89.0)
-
 		MOVE_SPEED :: 0.1
 
-		movement: rl.Vector3
-		if rl.IsKeyDown(.W) do movement += camera.look
-		if rl.IsKeyDown(.A) do movement -= camera.right
-		if rl.IsKeyDown(.S) do movement -= camera.look
-		if rl.IsKeyDown(.D) do movement += camera.right
-		movement = rl.Vector3Normalize(movement)
+		movement: la.Vector3f32
+		if is_key_down(&ih, .W) do movement += camera.look
+		if is_key_down(&ih, .A) do movement -= camera.right
+		if is_key_down(&ih, .S) do movement -= camera.look
+		if is_key_down(&ih, .D) do movement += camera.right
+		movement = la.normalize(movement)
 
 		camera.position += movement * MOVE_SPEED
 
 		camera_update_vectors(camera)
 	}
+
+	input_handler_tick(&ih)
 }
 
 render :: proc(parser_state: ^Parser_State, camera: ^Camera) {
 	curr_texture_id := c.uint(0)
 
-	rl.BeginDrawing()
-		rl.ClearBackground(rl.BLACK)
-
-		rl.BeginMode3D(camera.rl_camera)
-			rlgl.Begin(rlgl.TRIANGLES)
-				for i in 0..<len(vertex_positions) {
-					tex_coord := vertex_tex_coords[i]
-					color     := vertex_colors[i]
-					pos       := vertex_positions[i]
-
-					if curr_texture_id != texture_ids[i] {
-						curr_texture_id = texture_ids[i]
-						rlgl.SetTexture(curr_texture_id)
-					}
-
-					rlgl.TexCoord2f(tex_coord.x, tex_coord.y)
-					rlgl.Color4f(color.r, color.g, color.b, color.a)
-					rlgl.Vertex3f(pos.x, pos.y, pos.z)
-				}
-			rlgl.End()
-			rlgl.SetTexture(0)
-		rl.EndMode3D()
-	rl.EndDrawing()
+// 	rl.BeginDrawing()
+// 		rl.ClearBackground(rl.BLACK)
+//
+// 		rl.BeginMode3D(camera.rl_camera)
+// 			rlgl.Begin(rlgl.TRIANGLES)
+// 				for i in 0..<len(vertex_positions) {
+// 					tex_coord := vertex_tex_coords[i]
+// 					color     := vertex_colors[i]
+// 					pos       := vertex_positions[i]
+//
+// 					if curr_texture_id != texture_ids[i] {
+// 						curr_texture_id = texture_ids[i]
+// 						rlgl.SetTexture(curr_texture_id)
+// 					}
+//
+// 					rlgl.TexCoord2f(tex_coord.x, tex_coord.y)
+// 					rlgl.Color4f(color.r, color.g, color.b, color.a)
+// 					rlgl.Vertex3f(pos.x, pos.y, pos.z)
+// 				}
+// 			rlgl.End()
+// 			rlgl.SetTexture(0)
+// 		rl.EndMode3D()
+// 	rl.EndDrawing()
 }
 
 char_to_upper :: proc(c: byte) -> byte {
