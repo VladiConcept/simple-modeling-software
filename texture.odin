@@ -25,7 +25,7 @@ load_texture :: proc(path: cstring) -> Texture {
 					width = x,
 					height = y,
 					pixel_format = .RGBA8,
-					data = { ptr = data, size = c.size_t(x * y) },
+					data = { ptr = data, size = c.size_t(x * y) * 4 },
 				})
 			}
 		}),

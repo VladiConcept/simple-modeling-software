@@ -11,6 +11,8 @@ import slog "libs/sokol/log"
 import sg "libs/sokol/gfx"
 import sglue "libs/sokol/glue"
 
+import cs "cmpiled_shaders"
+
 MAX_VERTICES :: 100
 
 vertex_positions:  [dynamic; MAX_VERTICES]la.Vector3f32
@@ -32,6 +34,13 @@ camera := Camera {
 parser_state: Parser_State
 @(private="file")
 ih: Input_Handler
+
+@(private="file")
+state: struct {
+	pipeline:    sg.Pipeline,
+	bindings:    sg.Bindings,
+	pass_action: sg.Pass_Action,
+}
 
 main :: proc() {
 	sapp.run({
@@ -67,13 +76,23 @@ init :: proc "c" () {
 		fmt.eprintfln("ERROR: Couldn't parse file at path '%v'.", path)
 		return
 	}
-// 	defer {
-// 		for _, &tex in parser_state.textures {
-// 			rl.UnloadTexture(tex)
-// 		}
-//
-// 		delete(parser_state.textures)
-// 	}
+	defer delete(parser_state.textures)
+
+	state.pipeline = sg.make_pipeline({
+		shader = cs.colored_texture_shader_desc(sg.query_backend()),
+		layout = {
+			attrs = {
+				cs.ATTR_colored_texture_colored_texture_a_position = { format = .FLOAT3 },
+	            cs.ATTR_colored_texture_colored_texture_a_color = { format = .FLOAT4 },
+	            cs.ATTR_colored_texture_colored_texture_a_texcoord = { format = .FLOAT2 },
+			},
+		},
+		cull_mode = .NONE,
+		depth = {
+			write_enabled = true,
+			compare = .LESS_EQUAL,
+		},
+	})
 }
 
 @(private="file")

@@ -178,12 +178,12 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 
 					state.expected_tokens = { .Texture_Path }
 				} else if token_expected(state, .Texture_Path) {
-// 					texture := rl.LoadTexture(strings.clone_to_cstring(str))
-// 					if texture.id == 0 {
-// 						fmt.eprintfln("ERROR: Couldn't load texture from file at path '%v'. At line %v.", str, state.line)
-// 						return false
-// 					}
-// 					state.textures[state.curr_texture_name] = texture
+					texture := load_texture(strings.clone_to_cstring(str))
+					if texture.view.id == 0 {
+						fmt.eprintfln("ERROR: Couldn't load texture from file at path '%v'. At line %v.", str, state.line)
+						return false
+					}
+					state.textures[state.curr_texture_name] = texture.view
 //
 					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
 				} else if token_expected(state, .Texture_Name) {
