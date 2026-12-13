@@ -56,7 +56,7 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 		return false
 	}
 
-	buf: [dynamic; 25]byte
+	buf: [dynamic; 50]byte
 	for c in data {
 		if state.is_comment_line {
 			if c == '\n' {

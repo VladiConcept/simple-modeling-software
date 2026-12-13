@@ -150,12 +150,12 @@ init :: proc "c" () {
 				data = { ptr = &vertex_data, size = size_of(vertex_data) },
 			})
 		},
-		// views = {
-		// 	cs.VIEW_colored_texture_tex = parser_state.textures["smiley"].view,
-		// },
-		// samplers = {
-		// 	cs.SMP_colored_texture_smp = sg.make_sampler({}),
-		// }
+		views = {
+			cs.VIEW_colored_texture_tex = parser_state.textures["smiley"].view,
+		},
+		samplers = {
+			cs.SMP_colored_texture_smp = sg.make_sampler({}),
+		}
 	}
 
 	state.pass_action = {

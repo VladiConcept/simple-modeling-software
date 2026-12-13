@@ -29,16 +29,11 @@ void main() {
 
 @fs fs
 
-layout(binding=0) uniform texture2D tex;
-layout(binding=0) uniform sampler smp;
-
 in vec4 v_color;
 
 out vec4 frag_color;
 
 void main() {
-    // frag_color = texture(sampler2D(tex, smp), v_texcoord) * v_color;
-    // frag_color = v_color;
     frag_color = v_color;
 }
 
