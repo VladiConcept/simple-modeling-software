@@ -15,10 +15,7 @@ Texture :: struct {
 load_texture :: proc(path: cstring) -> (texture: Texture, ok: bool) {
 	x, y, num_channels: c.int
 	data := stbi.load(path, &x, &y, &num_channels, 4)
-	if data == nil {
-		fmt.eprintfln("Couldn't load texture from image at path '%v'.", path)
-		return {}, false
-	}
+	if data == nil do return {}, false
 	defer stbi.image_free(data)
 
 	texture = {

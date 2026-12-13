@@ -26,7 +26,7 @@ Token_Type :: enum {
 Token_Types :: bit_set[Token_Type]
 
 Parser_State :: struct {
-	textures: map[string]sg.View,
+	textures: map[string]Texture,
 
 	line: u32,
 	projection: Projection_Type,
@@ -44,7 +44,7 @@ Parser_State :: struct {
 // This will also create a map on the heap so state.textures should be deleted when no longer in use.
 parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 	state^ = {
-		textures = make(map[string]sg.View),
+		textures = make(map[string]Texture),
 		line = 1,
 		expected_tokens = { .Projection },
 		curr_color = { 1.0, 1.0, 1.0, 1.0 },
@@ -178,13 +178,13 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 
 					state.expected_tokens = { .Texture_Path }
 				} else if token_expected(state, .Texture_Path) {
-					texture := load_texture(strings.clone_to_cstring(str))
-					if texture.view.id == 0 {
+					texture, ok := load_texture(strings.clone_to_cstring(str))
+					if !ok {
 						fmt.eprintfln("ERROR: Couldn't load texture from file at path '%v'. At line %v.", str, state.line)
 						return false
 					}
-					state.textures[state.curr_texture_name] = texture.view
-//
+					state.textures[state.curr_texture_name] = texture
+
 					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
 				} else if token_expected(state, .Texture_Name) {
 					if strings.compare(str, "none") == 0 {
@@ -196,7 +196,7 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 						fmt.println(state.textures)
 						return false
 					} else {
-						state.curr_texture_id = state.textures[str].id
+						state.curr_texture_id = state.textures[str].view.id
 
 						state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
 					}

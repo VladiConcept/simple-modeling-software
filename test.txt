@@ -4,7 +4,7 @@
 // use perspective projection
 persp
 
-texture smiley, smiley.png
+// texture smiley, smiley.png
 
 // define the vertices of a cube
 // right-hand rule coordinates are used
@@ -65,7 +65,7 @@ vertex     0.5,  0.5,  0.5
 texcoord   0.0,  0.0
 vertex     0.5, -0.5,  0.5
 
-set_texture smiley
+// set_texture smiley
 
 color 0.0, 1.0, 0.0, 1.0   // green
 texcoord   0.0,  0.0
@@ -81,7 +81,7 @@ vertex    -0.5, -0.5,  0.5
 texcoord   0.0,  0.0
 vertex    -0.5, -0.5, -0.5
 
-set_texture none
+// set_texture none
 
 color 0.0, 0.0, 1.0, 1.0   // blue
 texcoord   0.0,  0.0

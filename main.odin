@@ -1,6 +1,7 @@
 package sms
 
 import "core:fmt"
+import "core:math"
 import la "core:math/linalg"
 import "core:os"
 import "core:c"
@@ -11,9 +12,9 @@ import slog "libs/sokol/log"
 import sg "libs/sokol/gfx"
 import sglue "libs/sokol/glue"
 
-import cs "cmpiled_shaders"
+import cs "compiled_shaders"
 
-MAX_VERTICES :: 100
+MAX_VERTICES :: 50
 
 vertex_positions:  [dynamic; MAX_VERTICES]la.Vector3f32
 vertex_colors:     [dynamic; MAX_VERTICES]la.Vector4f32
@@ -41,6 +42,9 @@ state: struct {
 	bindings:    sg.Bindings,
 	pass_action: sg.Pass_Action,
 }
+
+@(private="file")
+default_texture: Texture
 
 main :: proc() {
 	sapp.run({
@@ -78,8 +82,26 @@ init :: proc "c" () {
 	}
 	defer delete(parser_state.textures)
 
+	sapp.lock_mouse(true)
+
+	default_texture_data := [1]u32{ 0xffffffff }
+	default_texture = {
+		width = 1,
+		height = 1,
+		view = sg.make_view({
+			texture = {
+				image = sg.make_image({
+					width = 1,
+					height = 1,
+					pixel_format = .RGBA8,
+					data = { ptr = &default_texture_data, size = size_of(default_texture_data) },
+				})
+			}
+		})
+	}
+
 	state.pipeline = sg.make_pipeline({
-		shader = cs.colored_texture_shader_desc(sg.query_backend()),
+		shader = sg.make_shader(cs.colored_texture_shader_desc(sg.query_backend())),
 		layout = {
 			attrs = {
 				cs.ATTR_colored_texture_colored_texture_a_position = { format = .FLOAT3 },
@@ -93,6 +115,42 @@ init :: proc "c" () {
 			compare = .LESS_EQUAL,
 		},
 	})
+
+	vertex_data: [MAX_VERTICES * 9]f32
+	for i in 0..<len(vertex_positions) {
+		vertex_data[i * 9 + 0] = vertex_positions[i].x
+		vertex_data[i * 9 + 1] = vertex_positions[i].y
+		vertex_data[i * 9 + 2] = vertex_positions[i].z
+
+		vertex_data[i * 9 + 3] = vertex_colors[i].r
+		vertex_data[i * 9 + 4] = vertex_colors[i].g
+		vertex_data[i * 9 + 5] = vertex_colors[i].b
+		vertex_data[i * 9 + 6] = vertex_colors[i].a
+
+		vertex_data[i * 9 + 7] = vertex_tex_coords[i].x
+		vertex_data[i * 9 + 8] = vertex_tex_coords[i].y
+	}
+
+	state.bindings = {
+		vertex_buffers = {
+			0 = sg.make_buffer({
+				usage = { vertex_buffer = true },
+				data = { ptr = &vertex_data, size = size_of(vertex_data) },
+			})
+		},
+		views = {
+			cs.VIEW_colored_texture_tex = parser_state.textures["smiley"].view,
+		},
+		samplers = {
+			cs.SMP_colored_texture_smp = sg.make_sampler({}),
+		}
+	}
+
+	state.pass_action = {
+		colors = {
+			0 = { load_action = .CLEAR, clear_value = { 0.0, 0.0, 0.0, 1.0 } }
+		},
+	}
 }
 
 @(private="file")
@@ -163,29 +221,18 @@ tick :: proc(camera: ^Camera) {
 render :: proc(parser_state: ^Parser_State, camera: ^Camera) {
 	curr_texture_id := c.uint(0)
 
-// 	rl.BeginDrawing()
-// 		rl.ClearBackground(rl.BLACK)
-//
-// 		rl.BeginMode3D(camera.rl_camera)
-// 			rlgl.Begin(rlgl.TRIANGLES)
-// 				for i in 0..<len(vertex_positions) {
-// 					tex_coord := vertex_tex_coords[i]
-// 					color     := vertex_colors[i]
-// 					pos       := vertex_positions[i]
-//
-// 					if curr_texture_id != texture_ids[i] {
-// 						curr_texture_id = texture_ids[i]
-// 						rlgl.SetTexture(curr_texture_id)
-// 					}
-//
-// 					rlgl.TexCoord2f(tex_coord.x, tex_coord.y)
-// 					rlgl.Color4f(color.r, color.g, color.b, color.a)
-// 					rlgl.Vertex3f(pos.x, pos.y, pos.z)
-// 				}
-// 			rlgl.End()
-// 			rlgl.SetTexture(0)
-// 		rl.EndMode3D()
-// 	rl.EndDrawing()
+	vs_params := cs.Colored_Texture_Vs_Params {
+		u_transform = la.matrix4_perspective(math.PI * 0.5, sapp.widthf() / sapp.heightf(), 0.1, 100.0) *
+                      la.matrix4_look_at(camera.position, camera.position + camera.look, camera.up)
+	}
+
+	sg.begin_pass({ action = state.pass_action, swapchain = sglue.swapchain() })
+	sg.apply_pipeline(state.pipeline)
+	sg.apply_bindings(state.bindings)
+	sg.apply_uniforms(cs.UB_colored_texture_vs_params, { ptr = &vs_params, size = size_of(vs_params) })
+	sg.draw(0, len(vertex_positions), 1)
+	sg.end_pass()
+	sg.commit()
 }
 
 char_to_upper :: proc(c: byte) -> byte {
