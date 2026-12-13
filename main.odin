@@ -7,6 +7,8 @@ import "core:os"
 import "core:c"
 import "base:runtime"
 
+import x "vendor:x11/xlib"
+
 import sapp "libs/sokol/app"
 import slog "libs/sokol/log"
 import sg "libs/sokol/gfx"
@@ -131,6 +133,16 @@ init :: proc "c" () {
 		vertex_data[i * 9 + 8] = vertex_tex_coords[i].y
 	}
 
+	test_data := [?]f32 {
+		-0.5, -0.5, 0.0,
+		 0.5, -0.5, 0.0,
+		 0.5,  0.5, 0.0,
+
+		 0.5,  0.5, 0.0,
+		-0.5,  0.5, 0.0,
+		-0.5, -0.5, 0.0,
+	}
+
 	state.bindings = {
 		vertex_buffers = {
 			0 = sg.make_buffer({
@@ -138,12 +150,12 @@ init :: proc "c" () {
 				data = { ptr = &vertex_data, size = size_of(vertex_data) },
 			})
 		},
-		views = {
-			cs.VIEW_colored_texture_tex = parser_state.textures["smiley"].view,
-		},
-		samplers = {
-			cs.SMP_colored_texture_smp = sg.make_sampler({}),
-		}
+		// views = {
+		// 	cs.VIEW_colored_texture_tex = parser_state.textures["smiley"].view,
+		// },
+		// samplers = {
+		// 	cs.SMP_colored_texture_smp = sg.make_sampler({}),
+		// }
 	}
 
 	state.pass_action = {
@@ -208,12 +220,14 @@ tick :: proc(camera: ^Camera) {
 		if is_key_down(&ih, .A) do movement -= camera.right
 		if is_key_down(&ih, .S) do movement -= camera.look
 		if is_key_down(&ih, .D) do movement += camera.right
-		movement = la.normalize(movement)
+		if la.length2(movement) > 0.0 {
+			movement = la.normalize(movement)
+		}
 
 		camera.position += movement * MOVE_SPEED
-
-		camera_update_vectors(camera)
 	}
+
+	camera_update_vectors(camera)
 
 	input_handler_tick(&ih)
 }

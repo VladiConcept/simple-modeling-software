@@ -20,5 +20,5 @@ camera_update_vectors :: proc(camera: ^Camera) {
 	})
 
 	camera.right = la.normalize(la.cross(camera.look, camera.up))
-	camera.front = la.normalize(la.cross(camera.up, camera.up))
+	camera.front = la.normalize(la.cross(camera.up, camera.right))
 }
