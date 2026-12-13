@@ -185,7 +185,7 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 // 					}
 // 					state.textures[state.curr_texture_name] = texture
 //
-// 					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
+					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
 				} else if token_expected(state, .Texture_Name) {
 					if strings.compare(str, "none") == 0 {
 						state.curr_texture_id = 0
