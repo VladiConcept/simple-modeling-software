@@ -110,13 +110,9 @@ init :: proc "c" () {
 				cs.ATTR_colored_texture_colored_texture_a_position = { format = .FLOAT3 },
 				cs.ATTR_colored_texture_colored_texture_a_color = { format = .FLOAT4 },
 				cs.ATTR_colored_texture_colored_texture_a_texcoord = { format = .FLOAT2 },
-
-				// cs.ATTR_colored_texture_colored_texture_a_position = { format = .FLOAT3 },
-	            // cs.ATTR_colored_texture_colored_texture_a_color = { format = .FLOAT4 },
-	            // cs.ATTR_colored_texture_colored_texture_a_texcoord = { format = .FLOAT2 },
 			},
 		},
-		cull_mode = .NONE,
+		cull_mode = .BACK,
 		depth = {
 			write_enabled = true,
 			compare = .LESS_EQUAL,
@@ -136,16 +132,6 @@ init :: proc "c" () {
 
 		vertex_data[i * 9 + 7] = vertex_tex_coords[i].x
 		vertex_data[i * 9 + 8] = vertex_tex_coords[i].y
-	}
-
-	test_data := [?]f32 {
-		-0.5, -0.5, 0.0,	1.0, 1.0, 1.0, 1.0, 	0.0, 0.0,
-		 0.5, -0.5, 0.0,	1.0, 1.0, 1.0, 1.0,     1.0, 0.0,
-		 0.5,  0.5, 0.0,	1.0, 1.0, 1.0, 1.0,     1.0, 1.0,
-
-		 0.5,  0.5, 0.0,	1.0, 1.0, 1.0, 1.0, 	1.0, 1.0,
-		-0.5,  0.5, 0.0,	1.0, 1.0, 1.0, 1.0, 	0.0, 1.0,
-		-0.5, -0.5, 0.0,	1.0, 1.0, 1.0, 1.0, 	0.0, 0.0,
 	}
 
 	state.bindings = {
