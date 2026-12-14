@@ -7,8 +7,6 @@ import "core:os"
 import "core:c"
 import "base:runtime"
 
-import x "vendor:x11/xlib"
-
 import sapp "libs/sokol/app"
 import slog "libs/sokol/log"
 import sg "libs/sokol/gfx"
@@ -103,12 +101,18 @@ init :: proc "c" () {
 	}
 
 	state.pipeline = sg.make_pipeline({
-		shader = sg.make_shader(cs.colored_texture_shader_desc(sg.query_backend())),
+		shader = sg.make_shader(cs.solid_color_shader_desc(sg.query_backend())),
 		layout = {
+			buffers = {
+				0 = { stride = 9 * size_of(f32) },
+			},
 			attrs = {
-				cs.ATTR_colored_texture_colored_texture_a_position = { format = .FLOAT3 },
-	            cs.ATTR_colored_texture_colored_texture_a_color = { format = .FLOAT4 },
-	            cs.ATTR_colored_texture_colored_texture_a_texcoord = { format = .FLOAT2 },
+				cs.ATTR_solid_color_solid_color_a_position = { format = .FLOAT3 },
+				cs.ATTR_solid_color_solid_color_a_color = { format = .FLOAT4 },
+
+				// cs.ATTR_colored_texture_colored_texture_a_position = { format = .FLOAT3 },
+	            // cs.ATTR_colored_texture_colored_texture_a_color = { format = .FLOAT4 },
+	            // cs.ATTR_colored_texture_colored_texture_a_texcoord = { format = .FLOAT2 },
 			},
 		},
 		cull_mode = .NONE,
@@ -235,7 +239,12 @@ tick :: proc(camera: ^Camera) {
 render :: proc(parser_state: ^Parser_State, camera: ^Camera) {
 	curr_texture_id := c.uint(0)
 
-	vs_params := cs.Colored_Texture_Vs_Params {
+	// vs_params := cs.Colored_Texture_Vs_Params {
+	// 	u_transform = la.matrix4_perspective(math.PI * 0.5, sapp.widthf() / sapp.heightf(), 0.1, 100.0) *
+ //                      la.matrix4_look_at(camera.position, camera.position + camera.look, camera.up)
+	// }
+
+	vs_params := cs.Solid_Color_Vs_Params {
 		u_transform = la.matrix4_perspective(math.PI * 0.5, sapp.widthf() / sapp.heightf(), 0.1, 100.0) *
                       la.matrix4_look_at(camera.position, camera.position + camera.look, camera.up)
 	}

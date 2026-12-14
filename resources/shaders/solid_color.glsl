@@ -13,15 +13,15 @@
 
 layout(binding=0) uniform vs_params {
     mat4 u_transform;
-    vec4 u_color;
 };
 
 in vec3 a_position;
+in vec4 a_color;
 
 out vec4 v_color;
 
 void main() {
-    v_color = u_color;
+    v_color = a_color;
     gl_Position = u_transform * vec4(a_position, 1.0);
 }
 
