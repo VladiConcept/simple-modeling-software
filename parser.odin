@@ -56,6 +56,23 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 		return false
 	}
 
+	default_texture_data := [4]u8 { 255, 255, 255, 255 }
+	state.textures["none"] = {
+		width = 1,
+		height = 1,
+		view = sg.make_view({
+			texture = {
+				image = sg.make_image({
+					width = 1,
+					height = 1,
+					data = { ptr = &default_texture_data, size = size_of(default_texture_data) },
+				})
+			}
+		})
+	}
+
+	state.curr_texture_id = state.textures["none"].view.id
+
 	buf: [dynamic; 50]byte
 	for c in data {
 		if state.is_comment_line {
@@ -147,7 +164,7 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 					append(&vertex_positions, state.curr_pos)
 					append(&vertex_colors, state.curr_color)
 
-					texture_ids[len(vertex_positions) - 1] = state.curr_texture_id
+					views[len(vertex_positions) - 1] = sg.View { state.curr_texture_id }
 				} else if token_expected(state, .Color_R) {
 					state.curr_color.r = val
 					state.expected_tokens = { .Color_G }
@@ -187,11 +204,7 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 
 					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
 				} else if token_expected(state, .Texture_Name) {
-					if strings.compare(str, "none") == 0 {
-						state.curr_texture_id = 0
-
-						state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
-					} else if !(str in state.textures) {
+					if !(str in state.textures) {
 						fmt.eprintfln("ERROR: Texture named '%v' does not exist. At line %v.", str, state.line)
 						fmt.println(state.textures)
 						return false

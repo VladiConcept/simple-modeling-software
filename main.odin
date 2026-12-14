@@ -20,7 +20,7 @@ vertex_positions:  [dynamic; MAX_VERTICES]la.Vector3f32
 vertex_colors:     [dynamic; MAX_VERTICES]la.Vector4f32
 vertex_tex_coords: [dynamic; MAX_VERTICES]la.Vector2f32
 
-texture_ids:       [MAX_VERTICES]c.uint
+views:       [MAX_VERTICES]sg.View
 
 paused := false
 window_focused := false
@@ -42,9 +42,6 @@ state: struct {
 	bindings:    sg.Bindings,
 	pass_action: sg.Pass_Action,
 }
-
-@(private="file")
-default_texture: Texture
 
 main :: proc() {
 	sapp.run({
@@ -74,6 +71,8 @@ init :: proc "c" () {
 		logger = { func = slog.func },
 	})
 
+	parser_state: Parser_State
+
 	path := os.args[1]
 	if !parse_file(path, &parser_state) {
 		delete(parser_state.textures)
@@ -83,22 +82,6 @@ init :: proc "c" () {
 	defer delete(parser_state.textures)
 
 	sapp.lock_mouse(true)
-
-	default_texture_data := [1]u32{ 0xffffffff }
-	default_texture = {
-		width = 1,
-		height = 1,
-		view = sg.make_view({
-			texture = {
-				image = sg.make_image({
-					width = 1,
-					height = 1,
-					pixel_format = .RGBA8,
-					data = { ptr = &default_texture_data, size = size_of(default_texture_data) },
-				})
-			}
-		})
-	}
 
 	state.pipeline = sg.make_pipeline({
 		shader = sg.make_shader(cs.colored_texture_shader_desc(sg.query_backend())),
@@ -142,7 +125,7 @@ init :: proc "c" () {
 			})
 		},
 		views = {
-			cs.VIEW_colored_texture_tex = parser_state.textures["smiley"].view,
+			cs.VIEW_colored_texture_tex = parser_state.textures["none"].view,
 		},
 		samplers = {
 			cs.SMP_colored_texture_smp = sg.make_sampler({}),
@@ -161,7 +144,7 @@ frame :: proc "c" () {
 	context = runtime.default_context()
 
 	tick(&camera)
-	render(&parser_state, &camera)
+	render(&camera)
 }
 
 @(private="file")
@@ -223,24 +206,23 @@ tick :: proc(camera: ^Camera) {
 	input_handler_tick(&ih)
 }
 
-render :: proc(parser_state: ^Parser_State, camera: ^Camera) {
-	curr_texture_id := c.uint(0)
-
+render :: proc(camera: ^Camera) {
 	vs_params := cs.Colored_Texture_Vs_Params {
 		u_transform = la.matrix4_perspective(math.PI * 0.5, sapp.widthf() / sapp.heightf(), 0.1, 100.0) *
                       la.matrix4_look_at(camera.position, camera.position + camera.look, camera.up)
 	}
 
-	// vs_params := cs.Solid_Color_Vs_Params {
-	// 	u_transform = la.matrix4_perspective(math.PI * 0.5, sapp.widthf() / sapp.heightf(), 0.1, 100.0) *
- //                      la.matrix4_look_at(camera.position, camera.position + camera.look, camera.up)
-	// }
-
 	sg.begin_pass({ action = state.pass_action, swapchain = sglue.swapchain() })
+
 	sg.apply_pipeline(state.pipeline)
-	sg.apply_bindings(state.bindings)
 	sg.apply_uniforms(cs.UB_colored_texture_vs_params, { ptr = &vs_params, size = size_of(vs_params) })
-	sg.draw(0, len(vertex_positions), 1)
+
+	for i := 0; i < len(views); i += 3 {
+		state.bindings.views[cs.VIEW_colored_texture_tex] = views[i]
+		sg.apply_bindings(state.bindings)
+		sg.draw(i, 3, 1)
+	}
+
 	sg.end_pass()
 	sg.commit()
 }
@@ -248,4 +230,8 @@ render :: proc(parser_state: ^Parser_State, camera: ^Camera) {
 char_to_upper :: proc(c: byte) -> byte {
 	if c < 'a' || c > 'z' do return c
 	return 'A' + c - 'a'
+}
+
+bind_texture :: proc(name: string, parser_state: ^Parser_State) {
+	state.bindings.views[cs.VIEW_colored_texture_tex] = parser_state.textures[name].view
 }
