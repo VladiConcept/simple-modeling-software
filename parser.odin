@@ -174,7 +174,7 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 				}
 			} else {
 				if token_expected(state, .Texture_Name_Literal) {
-					state.curr_texture_name = str
+					state.curr_texture_name = strings.clone(str)
 
 					state.expected_tokens = { .Texture_Path }
 				} else if token_expected(state, .Texture_Path) {

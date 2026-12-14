@@ -41,9 +41,7 @@ in vec2 v_texcoord;
 out vec4 frag_color;
 
 void main() {
-    vec4 tex_color = texture(sampler2D(tex, smp), v_texcoord);
-    frag_color = vec4(v_texcoord, 1.0, 1.0) + tex_color;
-    frag_color = v_color;
+    frag_color = texture(sampler2D(tex, smp), v_texcoord) * v_color;
 }
 
 @end

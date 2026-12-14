@@ -13,6 +13,8 @@ Texture :: struct {
 }
 
 load_texture :: proc(path: cstring) -> (texture: Texture, ok: bool) {
+	stbi.set_flip_vertically_on_load(1)
+
 	x, y, num_channels: c.int
 	data := stbi.load(path, &x, &y, &num_channels, 4)
 	if data == nil do return {}, false
@@ -26,7 +28,6 @@ load_texture :: proc(path: cstring) -> (texture: Texture, ok: bool) {
 				image = sg.make_image({
 					width = x,
 					height = y,
-					pixel_format = .RGBA8,
 					data = { ptr = data, size = c.size_t(x * y * num_channels) },
 				})
 			}
