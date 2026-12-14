@@ -38,8 +38,6 @@ vertex    -0.5,  0.5,  0.5
 texcoord   1.0,  1.0
 vertex     0.5,  0.5,  0.5
 
-// set_texture none
-
 color 1.0, 0.0, 1.0, 1.0   // pink
 texcoord   0.0,  1.0
 vertex    -0.5,  0.5, -0.5
@@ -68,8 +66,6 @@ vertex     0.5,  0.5,  0.5
 texcoord   1.0,  1.0
 vertex     0.5,  0.5, -0.5
 
-// set_texture smiley
-
 color 0.0, 1.0, 1.0, 1.0   // cyan
 texcoord   1.0,  1.0
 vertex     0.5, -0.5,  0.5
@@ -84,6 +80,8 @@ vertex    -0.5, -0.5,  0.5
 texcoord   1.0,  1.0
 vertex     0.5, -0.5,  0.5
 
+// unbind texture
+// note that it actually uses a texture that contains a single white pixel so that the pipeline can stay the same
 set_texture none
 
 color 0.0, 0.0, 1.0, 1.0   // blue
