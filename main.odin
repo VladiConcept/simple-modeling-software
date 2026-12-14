@@ -14,7 +14,7 @@ import sglue "libs/sokol/glue"
 
 import cs "compiled_shaders"
 
-MAX_VERTICES :: 50
+MAX_VERTICES :: 500
 
 vertex_positions:  [dynamic; MAX_VERTICES]la.Vector3f32
 vertex_colors:     [dynamic; MAX_VERTICES]la.Vector4f32
