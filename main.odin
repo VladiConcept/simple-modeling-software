@@ -4,7 +4,8 @@ import "core:fmt"
 import "core:math"
 import la "core:math/linalg"
 import "core:os"
-import "core:c"
+import "core:strings"
+import "core:encoding/json"
 import "base:runtime"
 
 import sapp "libs/sokol/app"
@@ -61,9 +62,23 @@ main :: proc() {
 init :: proc "c" () {
 	context = runtime.default_context()
 
-	if len(os.args) < 2 {
+	argc := len(os.args)
+
+	if argc < 2 {
 		fmt.println("NOTE: Specify the file you want to use by typing:\nsms <file path>")
-		return
+		fmt.println("NOTE: If you just want to export to json:\nsms <file path> -json <json path>")
+		sg.shutdown()
+		sapp.quit()
+		os.exit(1)
+	}
+
+	if argc > 4 {
+		fmt.println("Too many arguments!")
+		fmt.println("NOTE: Specify the file you want to use by typing:\nsms <file path>")
+		fmt.println("NOTE: If you just want to export to json:\nsms <file path> -json <json path>")
+		sg.shutdown()
+		sapp.quit()
+		os.exit(1)
 	}
 
 	sg.setup({
@@ -81,6 +96,40 @@ init :: proc "c" () {
 	}
 	defer delete(parser_state.textures)
 
+	vertex_data: [MAX_VERTICES * 9]f32
+	for i in 0..<len(vertex_positions) {
+		vertex_data[i * 9 + 0] = vertex_positions[i].x
+		vertex_data[i * 9 + 1] = vertex_positions[i].y
+		vertex_data[i * 9 + 2] = vertex_positions[i].z
+
+		vertex_data[i * 9 + 3] = vertex_colors[i].r
+		vertex_data[i * 9 + 4] = vertex_colors[i].g
+		vertex_data[i * 9 + 5] = vertex_colors[i].b
+		vertex_data[i * 9 + 6] = vertex_colors[i].a
+
+		vertex_data[i * 9 + 7] = vertex_tex_coords[i].x
+		vertex_data[i * 9 + 8] = vertex_tex_coords[i].y
+	}
+
+	if argc > 2 {
+		if strings.compare(os.args[2], "-json") == 0 {
+			json_path := argc == 4 ? os.args[3] : "data.json"
+			export_json(json_path, vertex_data[:len(vertex_positions) * 9])
+		} else {
+			fmt.printfln("Unknown argument '%v'.")
+			fmt.println("NOTE: Specify the file you want to use by typing:\nsms <file path>")
+			fmt.println("NOTE: If you just want to export to json:\nsms <file path> -json <json path>")
+		}
+
+		sg.shutdown()
+		sapp.quit()
+		os.exit(1)
+	}
+
+	start_viewer(vertex_data[:])
+}
+
+start_viewer :: proc(vertex_data: []f32) {
 	sapp.lock_mouse(true)
 
 	state.pipeline = sg.make_pipeline({
@@ -102,26 +151,11 @@ init :: proc "c" () {
 		},
 	})
 
-	vertex_data: [MAX_VERTICES * 9]f32
-	for i in 0..<len(vertex_positions) {
-		vertex_data[i * 9 + 0] = vertex_positions[i].x
-		vertex_data[i * 9 + 1] = vertex_positions[i].y
-		vertex_data[i * 9 + 2] = vertex_positions[i].z
-
-		vertex_data[i * 9 + 3] = vertex_colors[i].r
-		vertex_data[i * 9 + 4] = vertex_colors[i].g
-		vertex_data[i * 9 + 5] = vertex_colors[i].b
-		vertex_data[i * 9 + 6] = vertex_colors[i].a
-
-		vertex_data[i * 9 + 7] = vertex_tex_coords[i].x
-		vertex_data[i * 9 + 8] = vertex_tex_coords[i].y
-	}
-
 	state.bindings = {
 		vertex_buffers = {
 			0 = sg.make_buffer({
 				usage = { vertex_buffer = true },
-				data = { ptr = &vertex_data, size = size_of(vertex_data) },
+				data = { ptr = &vertex_data[0], size = size_of(vertex_data) },
 			})
 		},
 		views = {
@@ -137,6 +171,35 @@ init :: proc "c" () {
 			0 = { load_action = .CLEAR, clear_value = { 0.0, 0.0, 0.0, 1.0 } }
 		},
 	}
+}
+
+export_json :: proc(json_path: string, vertex_data: []f32) {
+	data: struct {
+		vertices: []f32,
+	} = {
+		vertices = vertex_data,
+	}
+
+	json_data, err := json.marshal(data, {
+		pretty = true,
+	})
+
+	if err != nil {
+		fmt.eprintfln("ERROR: Unable to marshal JSON: %v", err)
+		sg.shutdown()
+		sapp.quit()
+		os.exit(1)
+	}
+
+	werr := os.write_entire_file(json_path, json_data)
+	if werr != nil {
+		fmt.eprintfln("ERROR: Unable to write json file: %v", werr)
+		sg.shutdown()
+		sapp.quit()
+		os.exit(1)
+	}
+
+	fmt.println("Json file created successfully!")
 }
 
 @(private="file")
