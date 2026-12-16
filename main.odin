@@ -117,7 +117,10 @@ init :: proc "c" () {
 			export_json(json_path, vertex_data[:len(vertex_positions) * 9])
 		} else if strings.compare(os.args[2], "-text") == 0 {
 			text_path := argc == 4 ? os.args[3] : "data.txt"
-			export_text(text_path, vertex_data[:len(vertex_positions) * 9])
+			export_text(text_path, vertex_data[:len(vertex_positions) * 9], false)
+		} else if strings.compare(os.args[2], "-textc") == 0 {
+			text_path := argc == 4 ? os.args[3] : "data.txt"
+			export_text(text_path, vertex_data[:len(vertex_positions) * 9], true)
 		} else {
 			fmt.printfln("Unknown argument '%v'.")
 			fmt.println("NOTE: Specify the file you want to use by typing:\nsms <file path>")
@@ -206,7 +209,7 @@ export_json :: proc(json_path: string, vertex_data: []f32) {
 	fmt.println("Json file created successfully!")
 }
 
-export_text :: proc(text_path: string, vertex_data: []f32) {
+export_text :: proc(text_path: string, vertex_data: []f32, f_suffix: bool) {
 	sb := strings.builder_make()
 	defer strings.builder_destroy(&sb)
 
@@ -217,6 +220,7 @@ export_text :: proc(text_path: string, vertex_data: []f32) {
 			if i == 3 || i == 7      do strings.write_string(&sb, "    ") // 4 spaces
 			if vertex_data[i] >= 0.0 do strings.write_byte(&sb, ' ')
 			strings.write_f32(&sb, vertex_data[i], 'g')
+			if f_suffix do strings.write_byte(&sb, 'f')
 			strings.write_byte(&sb, ',')
 			if i < 8 do strings.write_byte(&sb, ' ')
 		}
