@@ -210,10 +210,15 @@ export_text :: proc(text_path: string, vertex_data: []f32) {
 	sb := strings.builder_make()
 	defer strings.builder_destroy(&sb)
 
+	strings.write_string(&sb, "NOTE: 3 floats for position, 4 floats for color, 2 floats for texcoord\n\n")
+
 	for vertex in 0..<len(vertex_data) / 9 {
 		for i in 0..<9 {
-			strings.write_f32(&sb, vertex_data[i], 'f')
-			strings.write_string(&sb, ", ")
+			if i == 3 || i == 7      do strings.write_string(&sb, "    ") // 4 spaces
+			if vertex_data[i] >= 0.0 do strings.write_byte(&sb, ' ')
+			strings.write_f32(&sb, vertex_data[i], 'g')
+			strings.write_byte(&sb, ',')
+			if i < 8 do strings.write_byte(&sb, ' ')
 		}
 		strings.write_byte(&sb, '\n')
 	}
