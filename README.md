@@ -28,10 +28,22 @@ Or if you want to use your own file:
 ./build/sms <path_to_your_file>
 ```
 
-You can also export the vertex data from test.txt to a json file like this:
+You can export the vertex data from test.txt to a json file like this:
 
 ```
 ./build/sms test.txt -json data.json
+```
+
+You can export the vertex data from test.txt to a text file like this:
+
+```
+./build/sms test.txt -text data.txt
+```
+
+Or if you want to add 'f' suffixes:
+
+```
+./build/sms test.txt -textc data.txt
 ```
 
 This will open a window where the example model will be rendered using Sokol.\
