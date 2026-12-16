@@ -27,6 +27,12 @@ Or if you want to use your own file:
 ./build/sms <path_to_your_file>
 ```
 
+You can also export the vertex data from test.txt to a json file like this:
+
+```
+./build/sms test.txt -json data.json
+```
+
 This will open a window where the example model will be rendered using Sokol.\
 You can look around by moving your cursor and you can also move the camera by pressing WASD.\
 Press ESC to pause and free your cursor and left click when paused to resume.
