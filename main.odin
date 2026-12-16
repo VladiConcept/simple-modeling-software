@@ -115,15 +115,19 @@ init :: proc "c" () {
 		if strings.compare(os.args[2], "-json") == 0 {
 			json_path := argc == 4 ? os.args[3] : "data.json"
 			export_json(json_path, vertex_data[:len(vertex_positions) * 9])
+		} else if strings.compare(os.args[2], "-text") == 0 {
+			text_path := argc == 4 ? os.args[3] : "data.txt"
+			export_text(text_path, vertex_data[:len(vertex_positions) * 9])
 		} else {
 			fmt.printfln("Unknown argument '%v'.")
 			fmt.println("NOTE: Specify the file you want to use by typing:\nsms <file path>")
 			fmt.println("NOTE: If you just want to export to json:\nsms <file path> -json <json path>")
+			fmt.println("NOTE: If you just want to export to text:\nsms <file path> -text <text path>")
 		}
 
 		sg.shutdown()
 		sapp.quit()
-		os.exit(1)
+		os.exit(0)
 	}
 
 	start_viewer(vertex_data[:])
@@ -202,6 +206,29 @@ export_json :: proc(json_path: string, vertex_data: []f32) {
 	fmt.println("Json file created successfully!")
 }
 
+export_text :: proc(text_path: string, vertex_data: []f32) {
+	sb := strings.builder_make()
+	defer strings.builder_destroy(&sb)
+
+	for vertex in 0..<len(vertex_data) / 9 {
+		for i in 0..<9 {
+			strings.write_f32(&sb, vertex_data[i], 'f')
+			strings.write_string(&sb, ", ")
+		}
+		strings.write_byte(&sb, '\n')
+	}
+
+	err := os.write_entire_file(text_path, strings.to_string(sb))
+	if err != nil {
+		fmt.eprintfln("ERROR: Unable to write text file: %v", err)
+		sg.shutdown()
+		sapp.quit()
+		os.exit(1)
+	}
+
+	fmt.println("Text file created successfully!")
+}
+
 @(private="file")
 frame :: proc "c" () {
 	context = runtime.default_context()
@@ -275,6 +302,7 @@ render :: proc(camera: ^Camera) {
                       la.matrix4_look_at(camera.position, camera.position + camera.look, camera.up)
 	}
 
+	// TODO: bake all textures into a single texture atlas instead
 	sg.begin_pass({ action = state.pass_action, swapchain = sglue.swapchain() })
 
 	sg.apply_pipeline(state.pipeline)

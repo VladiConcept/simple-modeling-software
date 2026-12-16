@@ -1,8 +1,9 @@
 # Simple Modeling Software
-A simple unfinished 3D modeling software programmed in Odin.
+A simple, unfinished 3D modeling software programmed in Odin.
 
 The purpose of this is to offer a dead-simple way to create and render 3D models similar to OpenGL's 1.0 immediate mode API.\
-Exporting to .gltf or .glb is not yet supported but I plan to add that in the future (or at least a way to output raw vertex data).
+You can export the vertex data to a json or a txt file using the commands specified bellow.\
+Exporting to .gltf or .glb is not yet supported.
 
 ## Getting started
 This project was programmed in Odin so in order to build it you need the Odin compiler which can be downloaded from [here](https://odin-lang.org/docs/install/).\
