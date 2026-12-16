@@ -67,6 +67,8 @@ init :: proc "c" () {
 	if argc < 2 {
 		fmt.println("NOTE: Specify the file you want to use by typing:\nsms <file path>")
 		fmt.println("NOTE: If you just want to export to json:\nsms <file path> -json <json path>")
+		fmt.println("NOTE: If you just want to export to text:\nsms <file path> -text <text path>")
+		fmt.println("NOTE: If you want to add the 'f' suffix:\nsms <file path> -textc <text path>")
 		sg.shutdown()
 		sapp.quit()
 		os.exit(1)
@@ -76,6 +78,8 @@ init :: proc "c" () {
 		fmt.println("Too many arguments!")
 		fmt.println("NOTE: Specify the file you want to use by typing:\nsms <file path>")
 		fmt.println("NOTE: If you just want to export to json:\nsms <file path> -json <json path>")
+		fmt.println("NOTE: If you just want to export to text:\nsms <file path> -text <text path>")
+		fmt.println("NOTE: If you want to add the 'f' suffix:\nsms <file path> -textc <text path>")
 		sg.shutdown()
 		sapp.quit()
 		os.exit(1)
