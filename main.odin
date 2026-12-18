@@ -126,7 +126,7 @@ init :: proc "c" () {
 			text_path := argc == 4 ? os.args[3] : "data.txt"
 			export_text(text_path, vertex_data[:len(vertex_positions) * 9], true)
 		} else {
-			fmt.printfln("Unknown argument '%v'.")
+			fmt.printfln("Unknown argument '%v'.", os.args[2])
 			fmt.println("NOTE: Specify the file you want to use by typing:\nsms <file path>")
 			fmt.println("NOTE: If you just want to export to json:\nsms <file path> -json <json path>")
 			fmt.println("NOTE: If you just want to export to text:\nsms <file path> -text <text path>")
@@ -222,9 +222,9 @@ export_text :: proc(text_path: string, vertex_data: []f32, f_suffix: bool) {
 
 	for vertex in 0..<len(vertex_data) / 9 {
 		for i in 0..<9 {
-			if i == 3 || i == 7      do strings.write_string(&sb, "    ") // 4 spaces
-			if vertex_data[i] >= 0.0 do strings.write_byte(&sb, ' ')
-			strings.write_f32(&sb, vertex_data[i], 'g')
+			if i == 3 || i == 7                   do strings.write_string(&sb, "    ") // 4 spaces
+			if vertex_data[vertex * 9 + i] >= 0.0 do strings.write_byte(&sb, ' ')
+			strings.write_f32(&sb, vertex_data[vertex * 9 + i], 'g')
 			if f_suffix do strings.write_byte(&sb, 'f')
 			strings.write_byte(&sb, ',')
 			if i < 8 do strings.write_byte(&sb, ' ')
