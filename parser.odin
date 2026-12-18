@@ -186,6 +186,13 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
              	}
 
               	state.expected_tokens = { .Translate_X }
+            } else if strings.compare(str, "uniform_scale") == 0 {
+           		if !token_expected(state, .Uniform_Scale) {
+          			fmt.eprintfln("ERROR: Unexpected uniform scale token at line %v.", state.line)
+					return false
+            	}
+
+             	state.expected_tokens = { .Uniform_Scale_Val }
             } else if res, val := is_numeric_literal(buf[:]); res {
 				if token_expected(state, .Vertex_X) {
 					state.curr_pos.x = val
@@ -236,8 +243,11 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 					state.curr_matrix *= la.matrix4_translate(state.curr_pos)
 
 					state.expected_tokens = DEFAULT_TOKENS + (state.should_use_matrix ? MATRIX_TOKENS : {})
-				}
-				else {
+				} else if token_expected(state, .Uniform_Scale_Val) {
+					state.curr_matrix = la.matrix4_scale_f32({ val, val, val })
+
+					state.expected_tokens = DEFAULT_TOKENS + (state.should_use_matrix ? MATRIX_TOKENS : {})
+				} else {
 					fmt.eprintfln("ERROR: Unexpected numeric literal token at line %v.", state.line)
 					return false
 				}
