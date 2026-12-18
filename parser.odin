@@ -9,6 +9,10 @@ import "core:c"
 
 import sg "libs/sokol/gfx"
 
+@(private="file")
+DEFAULT_TOKENS :: Token_Types { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture, .Matrix_Begin }
+MATRIX_TOKENS  :: Token_Types { .Translate, .Scale, .Uniform_Scale, .Rotate_X, .Rotate_Y, .Rotate_Z, .Matrix_End }
+
 Projection_Type :: enum {
 	Orthographic,
 	Perspective,
@@ -21,6 +25,11 @@ Token_Type :: enum {
 	Tex_Coord, Tex_Coord_X, Tex_Coord_Y,
 	Texture, Texture_Name_Literal, Texture_Path,
 	Set_Texture, Texture_Name,
+	Matrix_Begin, Matrix_End,
+	Translate, Translate_X, Translate_Y, Translate_Z,
+	Uniform_Scale, Uniform_Scale_Val,
+	Scale, Scale_X, Scale_Y, Scale_Z,
+	Rotate_X, Rotate_Y, Rotate_Z, Rotate_Degrees,
 }
 
 Token_Types :: bit_set[Token_Type]
@@ -31,12 +40,14 @@ Parser_State :: struct {
 	line: u32,
 	projection: Projection_Type,
 	expected_tokens: Token_Types,
-	curr_pos: la.Vector3f32,
-	curr_color: la.Vector4f32,
-	curr_tex_coord: la.Vector2f32,
+	temp_vec2: la.Vector2f32,
+	temp_vec3: la.Vector3f32,
+	temp_vec4: la.Vector4f32,
 	is_comment_line: bool,
 	curr_texture_name: string,
 	curr_texture_id: c.uint,
+	curr_matrix: la.Matrix4f32,
+	should_use_matrix: bool,
 }
 
 // Return true if no error has occurred, false otherwise.
@@ -47,7 +58,7 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 		textures = make(map[string]Texture),
 		line = 1,
 		expected_tokens = { .Projection },
-		curr_color = { 1.0, 1.0, 1.0, 1.0 },
+		temp_vec4 = { 1.0, 1.0, 1.0, 1.0 },
 	}
 
 	data, err := os.read_entire_file_from_path(path, context.allocator)
@@ -106,7 +117,7 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 				}
 
 				state.projection = .Orthographic
-				state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
+				state.expected_tokens = DEFAULT_TOKENS
 			} else if strings.compare(str, "persp") == 0 {
 				if !token_expected(state, .Projection) {
 					fmt.eprintfln("ERROR: Unexpected projection token at line %v.", state.line)
@@ -114,7 +125,7 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 				}
 
 				state.projection = .Perspective
-				state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
+				state.expected_tokens = DEFAULT_TOKENS
 			} else if strings.compare(str, "vertex") == 0 {
 				if !token_expected(state, .Vertex) {
 					fmt.eprintfln("ERROR: Unexpected vertex token at line %v.", state.line)
@@ -150,42 +161,75 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
           		}
 
             	state.expected_tokens = { .Texture_Name }
-        	} else if res, val := is_numeric_literal(buf[:]); res {
+        	} else if strings.compare(str, "matrix_begin") == 0 {
+         		if !token_expected(state, .Matrix_Begin) {
+           			fmt.eprintfln("ERROR: Unexpected maxtrix begin token at line %v.", state.line)
+					return false
+           		}
+
+             	state.curr_matrix = la.MATRIX4F32_IDENTITY
+              	state.should_use_matrix = true
+             	state.expected_tokens = DEFAULT_TOKENS + MATRIX_TOKENS
+           	} else if strings.compare(str, "matrix_end") == 0 {
+           		if !token_expected(state, .Matrix_Begin) {
+           			fmt.eprintfln("ERROR: Unexpected maxtrix end token at line %v.", state.line)
+					return false
+          		}
+
+            	state.expected_tokens = DEFAULT_TOKENS
+            } else if strings.compare(str, "translate") == 0 {
+            	if !token_expected(state, .Translate) {
+           			fmt.eprintfln("ERROR: Unexpected translate token at line %v.", state.line)
+					return false
+             	}
+
+              	state.expected_tokens = { .Translate_X }
+            } else if res, val := is_numeric_literal(buf[:]); res {
 				if token_expected(state, .Vertex_X) {
-					state.curr_pos.x = val
+					state.temp_vec3.x = val
 					state.expected_tokens = { .Vertex_Y }
 				} else if token_expected(state, .Vertex_Y) {
-					state.curr_pos.y = val
+					state.temp_vec3.y = val
 					state.expected_tokens = { .Vertex_Z }
 				} else if token_expected(state, .Vertex_Z) {
-					state.curr_pos.z = val
-					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
+					state.temp_vec3.z = val
+					state.expected_tokens = DEFAULT_TOKENS
 
-					append(&vertex_positions, state.curr_pos)
-					append(&vertex_colors, state.curr_color)
+					append(&vertex_positions, state.temp_vec3)
+					append(&vertex_colors, state.temp_vec4)
 
 					views[len(vertex_positions) - 1] = sg.View { state.curr_texture_id }
 				} else if token_expected(state, .Color_R) {
-					state.curr_color.r = val
+					state.temp_vec4.r = val
 					state.expected_tokens = { .Color_G }
 				} else if token_expected(state, .Color_G) {
-					state.curr_color.g = val
+					state.temp_vec4.g = val
 					state.expected_tokens = { .Color_B }
 				} else if token_expected(state, .Color_B) {
-					state.curr_color.b = val
+					state.temp_vec4.b = val
 					state.expected_tokens = { .Color_A }
 				} else if token_expected(state, .Color_A) {
-					state.curr_color.a = val
+					state.temp_vec4.a = val
 					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
 				} else if token_expected(state, .Tex_Coord_X) {
-					state.curr_tex_coord.x = val
+					state.temp_vec2.x = val
 					state.expected_tokens = { .Tex_Coord_Y }
 				} else if token_expected(state, .Tex_Coord_Y) {
-					state.curr_tex_coord.y = val
+					state.temp_vec2.y = val
 					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
 
-					append(&vertex_tex_coords, state.curr_tex_coord)
-				} else {
+					append(&vertex_tex_coords, state.temp_vec2)
+				} else if token_expected(state, .Translate_X) {
+					state.temp_vec3.x = val
+					state.expected_tokens = { .Translate_Y }
+				} else if token_expected(state, .Translate_Y) {
+					state.temp_vec3.y = val
+					state.expected_tokens = { .Translate_Z }
+				} else if token_expected(state, .Translate_Z) {
+					state.temp_vec3.z = val
+					state.expected_tokens = { .Vertex, .Color, .Tex_Coord, .Texture, .Set_Texture }
+				}
+				else {
 					fmt.eprintfln("ERROR: Unexpected numeric literal token at line %v.", state.line)
 					return false
 				}
