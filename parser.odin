@@ -42,7 +42,7 @@ Parser_State :: struct {
 	expected_tokens: Token_Types,
 	curr_texcoord: la.Vector2f32,
 	curr_pos: la.Vector3f32,
-	curr_color: la.Vector4f32,
+	temp_vec4, curr_color: la.Vector4f32,
 	is_comment_line: bool,
 	curr_texture_name: string,
 	curr_texture_id: c.uint,
@@ -186,7 +186,15 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
              	}
 
               	state.expected_tokens = { .Translate_X }
-            } else if strings.compare(str, "uniform_scale") == 0 {
+            } else if strings.compare(str, "scale") == 0 {
+            	if !token_expected(state, .Scale) {
+          			fmt.eprintfln("ERROR: Unexpected scale token at line %v.", state.line)
+					return false
+            	}
+
+             	state.expected_tokens = { .Scale_X }
+            }
+            else if strings.compare(str, "uniform_scale") == 0 {
            		if !token_expected(state, .Uniform_Scale) {
           			fmt.eprintfln("ERROR: Unexpected uniform scale token at line %v.", state.line)
 					return false
@@ -243,7 +251,21 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 					state.curr_matrix *= la.matrix4_translate(state.curr_pos)
 
 					state.expected_tokens = DEFAULT_TOKENS + (state.should_use_matrix ? MATRIX_TOKENS : {})
-				} else if token_expected(state, .Uniform_Scale_Val) {
+				} else if token_expected(state, .Scale_X) {
+					state.temp_vec4.x = val
+
+					state.expected_tokens = { .Scale_Y }
+				} else if token_expected(state, .Scale_Y) {
+					state.temp_vec4.y = val
+
+					state.expected_tokens = { .Scale_Z }
+				} else if token_expected(state, .Scale_Z) {
+					state.temp_vec4.z = val
+					state.curr_matrix = la.matrix4_scale(state.temp_vec4.xyz) * state.curr_matrix
+
+					state.expected_tokens = DEFAULT_TOKENS + (state.should_use_matrix ? MATRIX_TOKENS : {})
+				}
+				else if token_expected(state, .Uniform_Scale_Val) {
 					state.curr_matrix = la.matrix4_scale_f32({ val, val, val })
 
 					state.expected_tokens = DEFAULT_TOKENS + (state.should_use_matrix ? MATRIX_TOKENS : {})
