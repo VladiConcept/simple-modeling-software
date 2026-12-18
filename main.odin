@@ -178,8 +178,6 @@ start_viewer :: proc(vertex_data: []f32) {
 		}
 	}
 
-	fmt.println(size_of(vertex_data))
-
 	state.pass_action = {
 		colors = {
 			0 = { load_action = .CLEAR, clear_value = { 0.0, 0.0, 0.0, 1.0 } }

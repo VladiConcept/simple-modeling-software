@@ -9,7 +9,9 @@ set_texture smiley
 
 matrix_begin
 
-scale 4.0, 0.5, 2.0
+uniform_scale 1.5
+translate 3.0, 3.0, -3.0
+rotate_y 120.0
 
 // define the vertices of a cube
 // right-hand rule coordinates are used

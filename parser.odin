@@ -29,7 +29,7 @@ Token_Type :: enum {
 	Translate, Translate_X, Translate_Y, Translate_Z,
 	Uniform_Scale, Uniform_Scale_Val,
 	Scale, Scale_X, Scale_Y, Scale_Z,
-	Rotate_X, Rotate_Y, Rotate_Z, Rotate_Degrees,
+	Rotate_X, Rotate_Y, Rotate_Z, Rotation_Degrees,
 }
 
 Token_Types :: bit_set[Token_Type]
@@ -48,6 +48,7 @@ Parser_State :: struct {
 	curr_texture_id: c.uint,
 	curr_matrix: la.Matrix4f32,
 	should_use_matrix: bool,
+	curr_axis: enum { X, Y, Z }, // for rotations
 }
 
 // Return true if no error has occurred, false otherwise.
@@ -193,15 +194,39 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
             	}
 
              	state.expected_tokens = { .Scale_X }
-            }
-            else if strings.compare(str, "uniform_scale") == 0 {
+            } else if strings.compare(str, "uniform_scale") == 0 {
            		if !token_expected(state, .Uniform_Scale) {
           			fmt.eprintfln("ERROR: Unexpected uniform scale token at line %v.", state.line)
 					return false
             	}
 
              	state.expected_tokens = { .Uniform_Scale_Val }
-            } else if res, val := is_numeric_literal(buf[:]); res {
+            } else if strings.compare(str, "rotate_x") == 0 {
+	           	if !token_expected(state, .Uniform_Scale) {
+         			fmt.eprintfln("ERROR: Unexpected rotate x token at line %v.", state.line)
+					return false
+	           	}
+
+				state.curr_axis = .X
+				state.expected_tokens = { .Rotation_Degrees }
+            } else if strings.compare(str, "rotate_y") == 0 {
+	            if !token_expected(state, .Uniform_Scale) {
+        			fmt.eprintfln("ERROR: Unexpected rotate y token at line %v.", state.line)
+					return false
+	           	}
+
+				state.curr_axis = .Y
+				state.expected_tokens = { .Rotation_Degrees }
+            } else if strings.compare(str, "rotate_z") == 0 {
+	           	if !token_expected(state, .Uniform_Scale) {
+        			fmt.eprintfln("ERROR: Unexpected rotate z token at line %v.", state.line)
+					return false
+	           	}
+
+				state.curr_axis = .Z
+				state.expected_tokens = { .Rotation_Degrees }
+            }
+            else if res, val := is_numeric_literal(buf[:]); res {
 				if token_expected(state, .Vertex_X) {
 					state.curr_pos.x = val
 					state.expected_tokens = { .Vertex_Y }
@@ -213,7 +238,7 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 					state.expected_tokens = DEFAULT_TOKENS
 
 					if state.should_use_matrix {
-						state.curr_pos = (la.Vector4f32 { state.curr_pos.x, state.curr_pos.y, state.curr_pos.z, 1.0 } * state.curr_matrix).xyz
+						state.curr_pos = (state.curr_matrix * la.Vector4f32 { state.curr_pos.x, state.curr_pos.y, state.curr_pos.z, 1.0 }).xyz
 					}
 
 					append(&vertex_positions, state.curr_pos)
@@ -241,14 +266,14 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 
 					append(&vertex_tex_coords, state.curr_texcoord)
 				} else if token_expected(state, .Translate_X) {
-					state.curr_pos.x = val
+					state.temp_vec4.x = val
 					state.expected_tokens = { .Translate_Y }
 				} else if token_expected(state, .Translate_Y) {
-					state.curr_pos.y = val
+					state.temp_vec4.y = val
 					state.expected_tokens = { .Translate_Z }
 				} else if token_expected(state, .Translate_Z) {
-					state.curr_pos.z = val
-					state.curr_matrix *= la.matrix4_translate(state.curr_pos)
+					state.temp_vec4.z = val
+					state.curr_matrix = la.matrix4_translate(state.temp_vec4.xyz) * state.curr_matrix
 
 					state.expected_tokens = DEFAULT_TOKENS + (state.should_use_matrix ? MATRIX_TOKENS : {})
 				} else if token_expected(state, .Scale_X) {
@@ -264,12 +289,23 @@ parse_file :: proc(path: string, state: ^Parser_State) -> bool {
 					state.curr_matrix = la.matrix4_scale(state.temp_vec4.xyz) * state.curr_matrix
 
 					state.expected_tokens = DEFAULT_TOKENS + (state.should_use_matrix ? MATRIX_TOKENS : {})
-				}
-				else if token_expected(state, .Uniform_Scale_Val) {
-					state.curr_matrix = la.matrix4_scale_f32({ val, val, val })
+				} else if token_expected(state, .Uniform_Scale_Val) {
+					state.curr_matrix = la.matrix4_scale_f32({ val, val, val }) * state.curr_matrix
 
 					state.expected_tokens = DEFAULT_TOKENS + (state.should_use_matrix ? MATRIX_TOKENS : {})
-				} else {
+				} else if token_expected(state, .Rotation_Degrees) {
+					axis: la.Vector3f32
+					switch state.curr_axis {
+					case .X: axis = { 1.0, 0.0, 0.0 }
+					case .Y: axis = { 0.0, 1.0, 0.0 }
+					case .Z: axis = { 0.0, 0.0, 1.0 }
+					}
+
+					state.curr_matrix = la.matrix4_rotate(val, axis) * state.curr_matrix
+
+					state.expected_tokens = DEFAULT_TOKENS + (state.should_use_matrix ? MATRIX_TOKENS : {})
+				}
+				else {
 					fmt.eprintfln("ERROR: Unexpected numeric literal token at line %v.", state.line)
 					return false
 				}
