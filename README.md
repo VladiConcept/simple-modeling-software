@@ -122,6 +122,24 @@ set_texture none
 
 Using a color while using a texture will give that texture a tint by multiplying each sampled color from the texture with the set color.
 
+Some vertex positions might be inconvenient to write directly by hand. You may use a transform matrix to translate, scale and/or rotate vertices:
+
+```
+matrix_begin // begin matrix operations and set current matrix to identity 4x4 matrix
+
+translate 1.0, 2.0, 3.0 // translate
+uniform_scale 2.0       // scale uniformly on all base axis
+scale 0.4, 2.0, 1.5     // scale nonuniformly
+rotate_x 15.0           // rotate 15 degrees along the x axis
+rotate_y 120.0          // rotate 120 degrees along the y axis
+rotate_z 90.0           // rotate 90 degrees along the z axis
+
+matrix_end // end matrix operations
+```
+
+Note that the code in the previous example might not do what you would expect since matrix order matters.\
+Usually you would scale, translate and then rotate but technically any order produces a valid transform matrix.
+
 You can take a look at test.txt to get an idea how all of this works!
 
 This is an unfinished project so some things will be added/changed.

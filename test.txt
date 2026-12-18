@@ -7,11 +7,12 @@ persp
 texture smiley, resources/textures/smiley.png
 set_texture smiley
 
+// begin matrix operations
 matrix_begin
 
-uniform_scale 1.5
-translate 3.0, 3.0, -3.0
-rotate_y 120.0
+uniform_scale 1.5        // scale uniformly on all axis
+translate 3.0, 3.0, -3.0 // translate
+rotate_y 120.0           // rotate 120 degrees along the y axis
 
 // define the vertices of a cube
 // right-hand rule coordinates are used
