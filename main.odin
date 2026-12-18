@@ -138,7 +138,7 @@ init :: proc "c" () {
 		os.exit(0)
 	}
 
-	start_viewer(vertex_data[:])
+	start_viewer(vertex_data[:len(vertex_positions) * 9])
 }
 
 start_viewer :: proc(vertex_data: []f32) {
@@ -167,7 +167,7 @@ start_viewer :: proc(vertex_data: []f32) {
 		vertex_buffers = {
 			0 = sg.make_buffer({
 				usage = { vertex_buffer = true },
-				data = { ptr = &vertex_data[0], size = size_of(vertex_data) },
+				data = { ptr = &vertex_data[0], size = len(vertex_data) * size_of(f32) },
 			})
 		},
 		views = {
@@ -177,6 +177,8 @@ start_viewer :: proc(vertex_data: []f32) {
 			cs.SMP_colored_texture_smp = sg.make_sampler({}),
 		}
 	}
+
+	fmt.println(size_of(vertex_data))
 
 	state.pass_action = {
 		colors = {
